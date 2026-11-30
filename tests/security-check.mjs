@@ -506,7 +506,7 @@ assert.equal(clean.tasks.length, 1);
 const t0 = clean.tasks[0];
 assert.match(t0.id, /^[a-zA-Z0-9_-]{1,40}$/);
 assert.equal(t0.subj, "ALP1");
-assert.equal(t0.type, "Outro");
+assert.equal(t0.type, "outro");
 assert.equal(t0.status, "pendente");
 assert.equal(t0.due, "");
 assert.equal(typeof t0.pts, "number");
