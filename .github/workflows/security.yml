@@ -1,0 +1,26 @@
+name: Testes e segurança
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Sem package.json, os .js só são lidos como ES Modules a partir do Node 20.19 (o 18 falha).
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Segurança, acessibilidade e cache-busting
+        run: node tests/security-check.mjs
+      - name: Testes da lógica de domínio
+        run: node --test tests/core-logic.test.mjs

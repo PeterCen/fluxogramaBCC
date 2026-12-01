@@ -4,7 +4,7 @@
  *
  * Responsabilidades:
  * 1. Validar e auditar a correspondência entre o documento oficial:
- *    "equivalencia matérias.pdf" (Portaria/SUAP CBCC-PEP nº 1787471 / 2024)
+ *    "equivalencia-materias.pdf" (Portaria/SUAP CBCC-PEP nº 1787471 / 2024)
  *    e o arquivo JSON puro em assets/data/equivalence/bcc-equivalence.json.
  * 2. Verificar a consistência com as matrizes curriculares:
  *    - BCC 2018 (assets/data/courses/bcc-2018.json - 67 disciplinas)

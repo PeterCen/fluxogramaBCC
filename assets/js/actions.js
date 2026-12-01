@@ -1,0 +1,219 @@
+/**
+ * Ações sobre o Estado Global S (actions.js)
+ *
+ * Único lugar por onde a interface altera o estado. As ações só alteram `S`: sem DOM,
+ * sem salvar e sem redesenhar. Quem trata o evento chama uma ou mais ações e depois
+ * `commit()` uma única vez.
+ */
+
+import { S, C, anc, desc, fixCur, OBR, EST, persist } from "./state.js";
+import { getFinStatus, syncSubjectGrades } from "./risk.js";
+import { normalizeEnrollOffers } from "./enrollment-core.js";
+import { passedSet } from "./planner.js";
+
+let render = () => { };
+
+/** Registra o redesenho da interface chamado por `commit()` (o estado não importa a UI). */
+export function registerRenderer(fn) {
+    render = fn;
+}
+
+/** Ajusta os valores derivados do estado, que dependem do que as ações alteraram. */
+function normalizeState() {
+    syncSubjectGrades();
+    normalizeEnrollOffers();
+}
+
+/** Conclui um conjunto de ações: ajusta os valores derivados, redesenha a tela e salva. */
+export function commit() {
+    normalizeState();
+    render();
+    persist();
+}
+
+// ---------- APROVADAS E ELETIVAS ----------
+
+/** Marca a disciplina como aprovada, junto com todos os seus pré-requisitos. */
+export function approve(id) {
+    const P = new Set(S.passed);
+    P.add(id);
+    anc(id).forEach(x => P.add(x));
+    S.passed = [...P];
+}
+
+/** Desmarca a aprovação da disciplina e de todas as que dependem dela. */
+export function unapprove(id) {
+    const P = new Set(S.passed);
+    P.delete(id);
+    desc(id).forEach(x => P.delete(x));
+    S.passed = [...P];
+}
+
+/** Marca como aprovadas as obrigatórias e estágios até o semestre `n`. */
+export function approveUpToSemester(n) {
+    const P = new Set(S.passed);
+    OBR.concat(EST).filter(i => C[i].sem <= n).forEach(i => P.add(i));
+    S.passed = [...P];
+}
+
+/** Alterna a escolha manual de uma disciplina eletiva (★). */
+export function toggleElective(id) {
+    const set = new Set(S.electivePlan);
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    S.electivePlan = [...set];
+}
+
+/** Apaga as aprovadas e as eletivas escolhidas. */
+export function clearProgress() {
+    S.passed = [];
+    S.electivePlan = [];
+}
+
+// ---------- CURSANDO AGORA ----------
+
+/** Adiciona uma matéria a "Cursando agora", normalizando os valores informados. */
+export function addCurrent(data) {
+    S.current = [...(S.current || []), fixCur(data)];
+}
+
+/** Altera campos de uma matéria em curso e a retorna (`undefined` se não estiver em curso). */
+export function updateCurrent(id, patch) {
+    const item = (S.current || []).find(r => r.id === id);
+    if (item) Object.assign(item, patch);
+    return item;
+}
+
+/** Vincula ou desvincula a nota da matéria às avaliações cadastradas. */
+export function toggleGradeLink(id) {
+    const item = (S.current || []).find(r => r.id === id);
+    if (item) item.autoGrade = item.autoGrade === false;
+    return item;
+}
+
+/**
+ * Remove a matéria de "Cursando agora". Se estava finalizada com aprovação, ela passa ao histórico.
+ * Retorna o item removido e a sua situação final (`fin`, apenas quando finalizada).
+ */
+export function removeCurrent(id) {
+    const item = (S.current || []).find(r => r.id === id);
+    const fin = item && item.fase === "Finalizada" ? getFinStatus(item) : null;
+    if (fin && fin.status === "pass") approve(id);
+    S.current = (S.current || []).filter(r => r.id !== id);
+    return { item, fin };
+}
+
+// ---------- ATIVIDADES (PRAZOS) ----------
+
+const findTask = id => (S.tasks || []).find(t => t.id === id);
+
+/**
+ * Cria uma atividade ou, quando `editingId` é informado, atualiza a existente.
+ * Com nota lançada o status passa a 'avaliada'; sem nota, 'avaliada' volta a 'avaliando'.
+ */
+export function saveTask({ subj, type, status, title, due, pts, got, eff }, editingId = null) {
+    let st = status;
+    if (got !== null) st = "avaliada";
+    else if (st === "avaliada") st = "avaliando";
+    const done = st === "avaliando" || st === "avaliada";
+    const fields = { subj, type, status: st, title, due, pts, got, eff, done };
+
+    if (editingId) {
+        const t = findTask(editingId);
+        if (t) Object.assign(t, fields);
+    } else {
+        const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        S.tasks.push({ id, ...fields });
+    }
+}
+
+/** Altera o status da atividade, ajustando a nota e a marcação de concluída. */
+export function setTaskStatus(id, status) {
+    const t = findTask(id);
+    if (!t) return;
+    t.status = status;
+    if (status === "pendente") {
+        t.done = false;
+        t.got = null;
+    } else if (status === "avaliando") {
+        t.done = true;
+        t.got = null;
+    } else if (status === "avaliada") {
+        t.done = true;
+    }
+}
+
+/** Lança a nota obtida a partir do texto digitado; texto vazio remove a nota. */
+export function setTaskGrade(id, text) {
+    const t = findTask(id);
+    if (!t) return;
+    if (text === "") {
+        t.got = null;
+        if (t.status === "avaliada") t.status = "avaliando";
+    } else {
+        t.got = Math.max(0, parseFloat(text) || 0);
+        t.status = "avaliada";
+        t.done = true;
+    }
+}
+
+/** Altera quantos pontos a atividade vale. */
+export function setTaskPoints(id, pts) {
+    const t = findTask(id);
+    if (t) t.pts = pts;
+}
+
+/** Altera as horas de estudo estimadas. */
+export function setTaskEffort(id, eff) {
+    const t = findTask(id);
+    if (t) t.eff = eff;
+}
+
+/** Exclui a atividade. */
+export function removeTask(id) {
+    S.tasks = (S.tasks || []).filter(t => t.id !== id);
+}
+
+// ---------- HORÁRIOS ----------
+
+/**
+ * Altera a matéria (`field` = 'id') ou a sala ('sala') de um horário. Escolher uma matéria
+ * ainda não cursada também a coloca em "Cursando agora".
+ */
+export function setScheduleCell(slot, field, value) {
+    S.hor.cells[slot] = { ...(S.hor.cells[slot] || {}), [field]: value };
+    if (field === "id" && value && !(S.current || []).some(r => r.id === value) && !passedSet().has(value)) {
+        addCurrent({ id: value });
+    }
+}
+
+/** Apaga toda a grade de horários. */
+export function clearSchedule() {
+    S.hor.cells = {};
+}
+
+// ---------- ATIVIDADES COMPLEMENTARES ----------
+
+/** Define o total manual de horas complementares. */
+export function setAcHours(hours) {
+    S.acHoras = hours;
+}
+
+/** Define a quantidade de unidades de um item da tabela de atividades complementares. */
+export function setAcUnits(index, units) {
+    S.ac[index] = units;
+}
+
+// ---------- PREFERÊNCIAS, FILTROS E ORDENAÇÃO ----------
+
+const PREFS = new Set([
+    "startYear", "startHalf", "maxLoad", "failRate", "respectParity", "acDone", "tccBase",
+    "expect", "scen", "curSort", "cap", "weekend", "trView", "trSort",
+    "trFilterSubj", "trFilterType", "trFilterStatus"
+]);
+
+/** Altera uma preferência, filtro ou ordenação. Dados acadêmicos têm ações próprias. */
+export function setPref(key, value) {
+    if (!PREFS.has(key)) throw new Error(`Preferência desconhecida: ${key}`);
+    S[key] = value;
+}

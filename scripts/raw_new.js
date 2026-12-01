@@ -1,6 +1,6 @@
 /**
  * Matriz curricular de referência extraída do PPC 2022 de Ciência da Computação.
- * Documento de origem: 2022.12.06-PPC-BAC-Ciência-Computação-PEP-Reformulação.pdf
+ * Documento de origem: 2022.12.06-PPC-BAC-Ciencia-Computacao-PEP-Reformulacao.pdf
  * Câmpus: IFSP Presidente Epitácio
  *
  * Estrutura da tupla de cada disciplina:

@@ -65,14 +65,36 @@
   </section>
 </main>
 
-<!-- pdf.js (versão fixa). Se o CDN estiver bloqueado, baixe os dois arquivos e aponte para eles. -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<!-- pdf.js (versão fixa, com integridade verificada). Ao trocar de versão, atualize os dois hashes (SRI).
+     Se o CDN estiver bloqueado, baixe os dois arquivos e aponte para eles. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
+  integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ=="
+  crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script type="module">
   import { extractLines, linhasParaDisciplinas, buildRaw, formatRaw } from "./readPDF.js";
 
   const $ = id => document.getElementById(id);
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  // workerSrc não aceita SRI: o worker é baixado com verificação de integridade e entregue como blob.
+  const WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const WORKER_SRI = "sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==";
+  let workerPronto = null;
+
+  function prepararWorker() {
+    workerPronto ??= fetch(WORKER_URL, { integrity: WORKER_SRI, referrerPolicy: "no-referrer" })
+      .then(r => {
+        if (!r.ok) throw new Error("Não foi possível baixar o leitor de PDF.");
+        return r.blob();
+      })
+      .then(codigo => {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          URL.createObjectURL(new Blob([codigo], { type: "text/javascript" }));
+      })
+      .catch(err => {
+        workerPronto = null;
+        throw err;
+      });
+    return workerPronto;
+  }
 
   let ultimoBuffer = null;
   let ultimasLinhas = [];
@@ -81,6 +103,7 @@
     if (!ultimoBuffer) return;
     $("status").textContent = "Lendo o PDF…";
     try {
+      await prepararWorker();
       if (!ultimasLinhas.length) ultimasLinhas = await extractLines(pdfjsLib, ultimoBuffer.slice(0));
       const discs = linhasParaDisciplinas(ultimasLinhas);
       if (!discs.length) {

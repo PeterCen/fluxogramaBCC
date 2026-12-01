@@ -1,5 +1,5 @@
 /**
- * script.js - transforma o texto de um PDF de PPC no bloco "raw" do fluxograma.
+ * readPDF.js - transforma o texto de um PDF de PPC no bloco "raw" do fluxograma.
  *
  * Cada disciplina vira:
  *   ["CODIGO", "Nome", semestre, aulas_semanais, extensao(0/1), ["PRE1", "PRE2"]]

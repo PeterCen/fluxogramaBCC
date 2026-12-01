@@ -129,6 +129,10 @@ const {
     migratePassedDisciplines,
     filterEquivalence,
     calcEquivalenceStats,
+    renderCourseOptions
+} = await import("../assets/js/script.js");
+
+const {
     formatSlotLabel,
     getDefaultCourseSlots,
     calcGraduationImpact,
@@ -146,7 +150,9 @@ const {
     findMaxCoursesSchedule,
     applyEnrollment,
     ENROLL_STATE
-} = await import("../assets/js/script.js");
+} = await import("../assets/js/enrollment-core.js");
+
+const actions = await import("../assets/js/actions.js");
 
 function resetState(overrides = {}) {
     return setState({
@@ -740,7 +746,7 @@ test("Estatísticas e KPIs de aproveitamento (calcEquivalenceStats)", () => {
 });
 
 // ============================================================================
-// TESTES DO MÓDULO DE TOMADA DE DECISÃO E INSCRIÇÃO (enrollment.js)
+// TESTES DO MÓDULO DE TOMADA DE DECISÃO E INSCRIÇÃO (enrollment-core.js)
 // ============================================================================
 
 test("Identificação e filtragem de ofertas por paridade semestral (populateDefaultOfferings)", () => {
@@ -939,3 +945,150 @@ test("Estrutura das 4 semanas de oferta, inibição de cursadas e maximização 
 
 
 
+
+test("Seletor de cursos (#curSw) é montado a partir do catálogo, sem opções fixas no HTML (#55)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+    assert.match(html, /<select id="curSw">\s*<\/select>/, "index.html não deve ter opções fixas em #curSw");
+
+    const sel = document.getElementById("curSw");
+    CURS.falso = { ...CURS.nova, id: "falso", label: "Curso Falso <teste>" };
+    try {
+        renderCourseOptions();
+        assert.match(sel.innerHTML, /<option value="falso">Curso Falso &lt;teste&gt;<\/option>/);
+        assert.equal(sel.innerHTML.match(/<option /g).length, Object.keys(CURS).length);
+    } finally {
+        delete CURS.falso;
+        renderCourseOptions();
+    }
+});
+
+// ============================================================================
+// AÇÕES SOBRE O ESTADO (actions.js)
+// ============================================================================
+test("actions.js não depende da interface (#58)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const src = await readFile(new URL("../assets/js/actions.js", import.meta.url), "utf8");
+    assert.doesNotMatch(src, /from "\.\/(ui\.js|ui\/|enrollment-ui\.js)/);
+    assert.doesNotMatch(src, /\bdocument\b|\bwindow\b/);
+});
+
+test("Ações de aprovadas e eletivas", () => {
+    resetState();
+    actions.approve("ALP2");
+    assert.deepEqual([...getState().passed].sort(), ["ALP1", "ALP2"], "aprova com os pré-requisitos");
+    actions.unapprove("ALP1");
+    assert.deepEqual(getState().passed, [], "desmarca também as dependentes");
+
+    actions.approveUpToSemester(1);
+    assert.ok(getState().passed.includes("ALP1"));
+    assert.ok(!getState().passed.includes("ALP2"));
+
+    actions.toggleElective("TPRO");
+    assert.deepEqual(getState().electivePlan, ["TPRO"]);
+    actions.toggleElective("TPRO");
+    assert.deepEqual(getState().electivePlan, []);
+
+    actions.toggleElective("TPRO");
+    actions.clearProgress();
+    assert.deepEqual([getState().passed, getState().electivePlan], [[], []]);
+});
+
+test("Ações de Cursando agora", () => {
+    resetState();
+    actions.addCurrent({ id: "ALP2", nota: 8, falt: 0, cum: 40, prev: 76 });
+    assert.equal(getState().current[0].nota, 8);
+    assert.equal(actions.updateCurrent("ALP2", { falt: 3 }).falt, 3);
+    assert.equal(actions.updateCurrent("COEX", { falt: 1 }), undefined);
+
+    assert.equal(actions.toggleGradeLink("ALP2").autoGrade, false);
+    assert.equal(actions.toggleGradeLink("ALP2").autoGrade, true);
+
+    actions.updateCurrent("ALP2", { fase: "Finalizada" });
+    const { item, fin } = actions.removeCurrent("ALP2");
+    assert.equal(item.id, "ALP2");
+    assert.equal(fin.status, "pass");
+    assert.deepEqual(getState().current, []);
+    assert.ok(getState().passed.includes("ALP1"), "aprovada entra no histórico com os pré-requisitos");
+
+    resetState();
+    actions.addCurrent({ id: "COEX", nota: 2, fase: "Finalizada" });
+    assert.equal(actions.removeCurrent("COEX").fin.status, "fail");
+    assert.deepEqual(getState().passed, [], "reprovada não entra no histórico");
+});
+
+test("Ações de atividades (Prazos)", () => {
+    resetState({ current: [{ id: "ALP2" }] });
+    const base = { subj: "ALP2", type: "prova", title: "P1", due: "2026-12-10", pts: 4, eff: 3 };
+    const task = () => getState().tasks[0];
+
+    actions.saveTask({ ...base, status: "avaliada", got: null });
+    assert.equal(task().status, "avaliando", "sem nota não fica 'avaliada'");
+    assert.equal(task().done, true);
+
+    actions.saveTask({ ...base, status: "pendente", got: 3, title: "P1b" }, task().id);
+    assert.equal(getState().tasks.length, 1, "edição não duplica");
+    assert.deepEqual([task().title, task().status, task().got], ["P1b", "avaliada", 3]);
+
+    actions.setTaskStatus(task().id, "pendente");
+    assert.deepEqual([task().got, task().done], [null, false]);
+
+    actions.setTaskGrade(task().id, "2.5");
+    assert.deepEqual([task().got, task().status, task().done], [2.5, "avaliada", true]);
+    actions.setTaskGrade(task().id, "");
+    assert.deepEqual([task().got, task().status], [null, "avaliando"]);
+
+    actions.setTaskPoints(task().id, 5);
+    actions.setTaskEffort(task().id, 2);
+    assert.deepEqual([task().pts, task().eff], [5, 2]);
+
+    actions.removeTask(task().id);
+    assert.deepEqual(getState().tasks, []);
+});
+
+test("Ações de Horários e Atividades Complementares", () => {
+    resetState({ passed: ["ALP1"] });
+    actions.setScheduleCell("0-0", "id", "ALP2");
+    actions.setScheduleCell("0-0", "sala", "B1");
+    assert.deepEqual(getState().hor.cells["0-0"], { id: "ALP2", sala: "B1" });
+    assert.deepEqual(getState().current.map(r => r.id), ["ALP2"], "matéria escolhida entra em Cursando");
+
+    actions.setScheduleCell("0-1", "id", "ALP1");
+    assert.equal(getState().current.length, 1, "matéria aprovada não entra em Cursando");
+
+    actions.clearSchedule();
+    assert.deepEqual(getState().hor.cells, {});
+
+    actions.setAcHours(12);
+    actions.setAcUnits("0", 2);
+    assert.equal(getState().acHoras, 12);
+    assert.equal(getState().ac["0"], 2);
+});
+
+test("setPref altera preferências e recusa outros campos", () => {
+    resetState();
+    actions.setPref("maxLoad", 5);
+    actions.setPref("trView", "cal");
+    assert.deepEqual([getState().maxLoad, getState().trView], [5, "cal"]);
+    assert.throws(() => actions.setPref("passed", []), /Preferência desconhecida/);
+    assert.throws(() => actions.setPref("__proto__", {}), /Preferência desconhecida/);
+});
+
+test("Desenhar a tela não altera S; commit() ajusta os valores derivados (#58)", async () => {
+    const { update } = await import("../assets/js/script.js");
+    resetState({
+        passed: ["ALP1"],
+        current: [{ id: "ALP2" }],
+        tasks: [{ subj: "ALP2", title: "P1", pts: 4, got: 3 }],
+        enrollWeeks: [1, 2],
+        enrollOffers: { 1: { "0-0": "ALP1", "0-1": "COEX" } }
+    });
+    const before = JSON.stringify(getState());
+    update();
+    assert.equal(JSON.stringify(getState()), before, "update() deve apenas desenhar");
+
+    actions.commit();
+    assert.equal(getState().current[0].nota, 3, "nota sincronizada com as avaliações");
+    assert.deepEqual(getState().enrollOffers[1], { "0-1": "COEX" }, "oferta já concluída é retirada");
+    assert.deepEqual(getState().enrollOffers[2], {});
+});

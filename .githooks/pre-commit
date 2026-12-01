@@ -1,0 +1,7 @@
+#!/bin/sh
+# Roda os mesmos testes do CI (.github/workflows/security.yml).
+# Ativação: git config core.hooksPath .githooks
+set -e
+cd "$(git rev-parse --show-toplevel)"
+node tests/security-check.mjs
+node --test tests/core-logic.test.mjs

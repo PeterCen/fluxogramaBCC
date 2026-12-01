@@ -13,7 +13,8 @@
 
 import { esc, S, KEY, switchCourse, persist } from "./state.js";
 import { passedSet } from "./planner.js";
-import { toast, updateCourseInfo, build, update } from "./ui.js";
+import { toast, updateCourseInfo, build } from "./ui.js";
+import { commit } from "./actions.js";
 
 const $ = id => document.getElementById(id);
 
@@ -316,7 +317,7 @@ export function initEquivalenceUI() {
                 }
                 updateCourseInfo();
                 build();
-                update();
+                commit();
                 if (typeof window.showTab === "function") {
                     window.showTab("t-flow");
                 }
