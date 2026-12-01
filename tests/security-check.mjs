@@ -254,6 +254,17 @@ const JS_MODULES = [
     "assets/js/enrollment-core.js",
     "assets/js/enrollment-ui.js",
     "assets/js/ui.js",
+    "assets/js/ui/common.js",
+    "assets/js/ui/tabs.js",
+    "assets/js/ui/flow.js",
+    "assets/js/ui/flow-panels.js",
+    "assets/js/ui/current.js",
+    "assets/js/ui/tasks.js",
+    "assets/js/ui/task-views.js",
+    "assets/js/ui/schedule.js",
+    "assets/js/ui/ac.js",
+    "assets/js/ui/settings.js",
+    "assets/js/ui/io.js",
     "assets/js/script.js",
     "assets/js/feedback.js"
 ];
