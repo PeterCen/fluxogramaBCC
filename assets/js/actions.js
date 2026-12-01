@@ -1,0 +1,94 @@
+/**
+ * Ações sobre o Estado Global S (actions.js)
+ *
+ * Único lugar por onde a interface altera o estado. As ações só alteram `S`: sem DOM,
+ * sem salvar e sem redesenhar. Quem trata o evento chama uma ou mais ações e depois
+ * `commit()` uma única vez.
+ */
+
+import { S, C, anc, desc, fixCur, OBR, EST } from "./state.js";
+import { getFinStatus } from "./risk.js";
+
+let render = () => { };
+
+/** Registra o redesenho da interface chamado por `commit()` (o estado não importa a UI). */
+export function registerRenderer(fn) {
+    render = fn;
+}
+
+/** Conclui um conjunto de ações: salva e redesenha a tela. */
+export function commit() {
+    render();
+}
+
+// ---------- APROVADAS E ELETIVAS ----------
+
+/** Marca a disciplina como aprovada, junto com todos os seus pré-requisitos. */
+export function approve(id) {
+    const P = new Set(S.passed);
+    P.add(id);
+    anc(id).forEach(x => P.add(x));
+    S.passed = [...P];
+}
+
+/** Desmarca a aprovação da disciplina e de todas as que dependem dela. */
+export function unapprove(id) {
+    const P = new Set(S.passed);
+    P.delete(id);
+    desc(id).forEach(x => P.delete(x));
+    S.passed = [...P];
+}
+
+/** Marca como aprovadas as obrigatórias e estágios até o semestre `n`. */
+export function approveUpToSemester(n) {
+    const P = new Set(S.passed);
+    OBR.concat(EST).filter(i => C[i].sem <= n).forEach(i => P.add(i));
+    S.passed = [...P];
+}
+
+/** Alterna a escolha manual de uma disciplina eletiva (★). */
+export function toggleElective(id) {
+    const set = new Set(S.electivePlan);
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    S.electivePlan = [...set];
+}
+
+/** Apaga as aprovadas e as eletivas escolhidas. */
+export function clearProgress() {
+    S.passed = [];
+    S.electivePlan = [];
+}
+
+// ---------- CURSANDO AGORA ----------
+
+/** Adiciona uma matéria a "Cursando agora", normalizando os valores informados. */
+export function addCurrent(data) {
+    S.current = [...(S.current || []), fixCur(data)];
+}
+
+/** Altera campos de uma matéria em curso e a retorna (`undefined` se não estiver em curso). */
+export function updateCurrent(id, patch) {
+    const item = (S.current || []).find(r => r.id === id);
+    if (item) Object.assign(item, patch);
+    return item;
+}
+
+/** Vincula ou desvincula a nota da matéria às avaliações cadastradas. */
+export function toggleGradeLink(id) {
+    const item = (S.current || []).find(r => r.id === id);
+    if (item) item.autoGrade = item.autoGrade === false;
+    return item;
+}
+
+/**
+ * Remove a matéria de "Cursando agora". Se estava finalizada com aprovação, ela passa ao histórico.
+ * Retorna o item removido e a sua situação final (`fin`, apenas quando finalizada).
+ */
+export function removeCurrent(id) {
+    const item = (S.current || []).find(r => r.id === id);
+    const fin = item && item.fase === "Finalizada" ? getFinStatus(item) : null;
+    if (fin && fin.status === "pass") approve(id);
+    S.current = (S.current || []).filter(r => r.id !== id);
+    return { item, fin };
+}

@@ -2,10 +2,10 @@
  * Configurações do plano, cabeçalho/seletor de curso e atalhos da ajuda. (ui/settings.js)
  */
 
-import { CURS, KEY, CUR, C, OBR, EST, HAS_TCC, AC_REQ, esc, S, switchCourse, persist } from "../state.js";
+import { CURS, KEY, CUR, HAS_TCC, AC_REQ, esc, S, switchCourse, persist } from "../state.js";
 import { confirma, $ } from "./common.js";
 import { inspectCard, build } from "./flow.js";
-import { update } from "../ui.js";
+import { commit, clearProgress, approveUpToSemester } from "../actions.js";
 
 /** Atualiza os elementos visuais do cabeçalho do curso, metadados e documento. */
 export function updateCourseInfo() {
@@ -51,21 +51,20 @@ export function syncSettingsControls() {
 
 /** Liga os controles de configuração. */
 export function initSettingsEvents() {
-    $("startYear").onchange = e => { S.startYear = +e.target.value; update(); };
-    $("startHalf").onchange = e => { S.startHalf = +e.target.value; update(); };
-    $("maxLoad").oninput = e => { S.maxLoad = +e.target.value; update(); };
-    $("failRate").oninput = e => { S.failRate = +e.target.value; update(); };
-    $("parity").onchange = e => { S.respectParity = e.target.checked; update(); };
-    $("ac").onchange = e => { S.acDone = e.target.checked; update(); };
-    $("tccBase").onchange = e => { S.tccBase = e.target.value; update(); };
-    $("expect").oninput = e => { S.expect = +e.target.value; update(); };
-    $("scen").onchange = e => { S.scen = +e.target.value; update(); };
-    $("curSort").onchange = e => { S.curSort = e.target.value; update(); };
+    $("startYear").onchange = e => { S.startYear = +e.target.value; commit(); };
+    $("startHalf").onchange = e => { S.startHalf = +e.target.value; commit(); };
+    $("maxLoad").oninput = e => { S.maxLoad = +e.target.value; commit(); };
+    $("failRate").oninput = e => { S.failRate = +e.target.value; commit(); };
+    $("parity").onchange = e => { S.respectParity = e.target.checked; commit(); };
+    $("ac").onchange = e => { S.acDone = e.target.checked; commit(); };
+    $("tccBase").onchange = e => { S.tccBase = e.target.value; commit(); };
+    $("expect").oninput = e => { S.expect = +e.target.value; commit(); };
+    $("scen").onchange = e => { S.scen = +e.target.value; commit(); };
+    $("curSort").onchange = e => { S.curSort = e.target.value; commit(); };
     $("btnClear").onclick = e =>
         confirma(e.currentTarget, "Clique de novo para limpar", () => {
-            S.passed = [];
-            S.electivePlan = [];
-            update();
+            clearProgress();
+            commit();
         });
 
     for (let i = 1; i <= 8; i++) {
@@ -78,11 +77,9 @@ export function initSettingsEvents() {
     $("quick").onchange = e => {
         const n = +e.target.value;
         if (!n) return;
-        const P = new Set(S.passed);
-        OBR.concat(EST).filter(i => C[i].sem <= n).forEach(i => P.add(i));
-        S.passed = [...P];
+        approveUpToSemester(n);
         e.target.value = "";
-        update();
+        commit();
     };
 }
 
@@ -107,7 +104,7 @@ export function initCourseEvents() {
             inspectCard(null);
             updateCourseInfo();
             build();
-            update();
+            commit();
         };
     }
 }

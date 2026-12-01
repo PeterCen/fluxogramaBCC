@@ -2,12 +2,12 @@
  * Fluxograma: grafo de cards e arestas, interação e estado de inspeção. (ui/flow.js)
  */
 
-import { CUR, C, ORDER, HEADS, colOf, anc, desc, esc, hasCourse, S, fixCur } from "../state.js";
+import { CUR, C, ORDER, HEADS, colOf, anc, desc, esc, hasCourse, S } from "../state.js";
 import { risk, getFinStatus } from "../risk.js";
 import { label, passedSet } from "../planner.js";
 import { renderFlowInspect, renderFlowFallback } from "./flow-panels.js";
 import { $ } from "./common.js";
-import { update } from "../ui.js";
+import { commit, approve, unapprove, toggleElective, addCurrent, updateCurrent, removeCurrent } from "../actions.js";
 
 // ---------- LAYOUT E INTERAÇÃO DO FLUXOGRAMA ----------
 const CW = 190, CH = 66, GX = 64, GY = 14, X0 = 20, Y0 = 56;
@@ -24,21 +24,11 @@ export function toggleCur(id) {
     if (!hasCourse(id) || C[id].kind === "tcc") return;
     const cur = S.current || [];
     if (cur.some(r => r.id === id)) {
-        const item = cur.find(r => r.id === id);
-        if (item && item.fase === "Finalizada") {
-            const fin = getFinStatus(item);
-            if (fin && fin.status === "pass") {
-                const P = new Set(S.passed);
-                P.add(id);
-                anc(id).forEach(x => P.add(x));
-                S.passed = [...P];
-            }
-        }
-        S.current = cur.filter(r => r.id !== id);
+        removeCurrent(id);
     } else if (!passedSet().has(id)) {
-        S.current = [...cur, fixCur({ id })];
+        addCurrent({ id });
     }
-    update();
+    commit();
 }
 
 /** Fixa/desfixa a inspeção da cadeia de pré-requisitos de uma disciplina no fluxograma. */
@@ -297,29 +287,19 @@ export function hover(id) {
 export function toggle(id) {
     const finCur = (S.current || []).find(x => x.id === id);
     if (finCur && finCur.fase === "Finalizada") {
-        finCur.fase = "Consumindo";
-        update();
+        updateCurrent(id, { fase: "Consumindo" });
+        commit();
         return;
     }
-    const P = new Set(S.passed);
-    if (P.has(id)) {
-        P.delete(id);
-        desc(id).forEach(x => P.delete(x));
-    } else {
-        P.add(id);
-        anc(id).forEach(x => P.add(x));
-    }
-    S.passed = [...P];
-    update();
+    if (S.passed.includes(id)) unapprove(id);
+    else approve(id);
+    commit();
 }
 
 /** Alterna a escolha manual de uma disciplina eletiva (★). */
 export function togglePlan(id) {
-    const set = new Set(S.electivePlan);
-    if (set.has(id)) set.delete(id);
-    else set.add(id);
-    S.electivePlan = [...set];
-    update();
+    toggleElective(id);
+    commit();
 }
 
 /** Atualiza cards, arestas, painel de inspeção e lista do fluxograma conforme o estado. */

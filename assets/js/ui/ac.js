@@ -5,7 +5,7 @@
 import { CUR, AC_REQ, AC_SEC, AC, esc, S } from "../state.js";
 import { acCalc } from "../risk.js";
 import { fmt, $ } from "./common.js";
-import { update } from "../ui.js";
+import { commit } from "../actions.js";
 
 // ---------- ABA: ATIVIDADES COMPLEMENTARES ----------
 export function renderAC() {
@@ -56,12 +56,12 @@ export function initACEvents() {
     // Eventos da aba Atividades Complementares e Cabeçalho de Curso
     $("acHoras").onchange = e => {
         S.acHoras = Math.max(0, parseFloat(e.target.value) || 0);
-        update();
+        commit();
     };
     $("acBody").onchange = e => {
         const i = e.target.dataset.ac;
         if (i == null) return;
         S.ac[i] = Math.max(0, parseFloat(e.target.value) || 0);
-        update();
+        commit();
     };
 }

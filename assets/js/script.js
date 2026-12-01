@@ -4,6 +4,7 @@
  * Orquestra e reexporta os módulos de domínio e interface:
  * - courses.js    : Carregamento e validação dos JSONs de cursos (assets/data/courses/*.json)
  * - state.js      : Grafo curricular, estado global (S), escape HTML (esc), sanitização e persistência
+ * - actions.js    : Ações que alteram o estado S e commit() (salvar e redesenhar)
  * - risk.js       : Cálculo de risco (faltas + nota + NAF), prioridade, sincronização de notas e Anexo III
  * - planner.js    : Planejador guloso por caminho crítico e simulação Monte Carlo (1000 rodadas)
  * - calendar.js   : Importância, urgência, prioridade e planejador diário de estudo no calendário
@@ -14,6 +15,7 @@
  */
 
 export * from "./state.js";
+export * from "./actions.js";
 export * from "./risk.js";
 export * from "./planner.js";
 export * from "./calendar.js";
@@ -31,8 +33,10 @@ import {
     registerEnrollmentRenderer
 } from "./ui.js";
 import { initEquivalenceUI, renderEquivalence } from "./equivalence.js";
+import { registerRenderer } from "./actions.js";
 import { initEnrollmentUI, renderEnrollment } from "./enrollment-ui.js";
 
+registerRenderer(update);
 registerEquivalenceRenderer(renderEquivalence);
 registerEnrollmentRenderer(renderEnrollment);
 initMainTabs();

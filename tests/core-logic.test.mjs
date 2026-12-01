@@ -152,6 +152,8 @@ const {
     ENROLL_STATE
 } = await import("../assets/js/enrollment-core.js");
 
+const actions = await import("../assets/js/actions.js");
+
 function resetState(overrides = {}) {
     return setState({
         ...defaultState("nova"),
@@ -959,4 +961,58 @@ test("Seletor de cursos (#curSw) é montado a partir do catálogo, sem opções 
         delete CURS.falso;
         renderCourseOptions();
     }
+});
+
+// ============================================================================
+// AÇÕES SOBRE O ESTADO (actions.js)
+// ============================================================================
+test("actions.js não depende da interface (#58)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const src = await readFile(new URL("../assets/js/actions.js", import.meta.url), "utf8");
+    assert.doesNotMatch(src, /from "\.\/(ui\.js|ui\/|enrollment-ui\.js)/);
+    assert.doesNotMatch(src, /\bdocument\b|\bwindow\b/);
+});
+
+test("Ações de aprovadas e eletivas", () => {
+    resetState();
+    actions.approve("ALP2");
+    assert.deepEqual([...getState().passed].sort(), ["ALP1", "ALP2"], "aprova com os pré-requisitos");
+    actions.unapprove("ALP1");
+    assert.deepEqual(getState().passed, [], "desmarca também as dependentes");
+
+    actions.approveUpToSemester(1);
+    assert.ok(getState().passed.includes("ALP1"));
+    assert.ok(!getState().passed.includes("ALP2"));
+
+    actions.toggleElective("TPRO");
+    assert.deepEqual(getState().electivePlan, ["TPRO"]);
+    actions.toggleElective("TPRO");
+    assert.deepEqual(getState().electivePlan, []);
+
+    actions.toggleElective("TPRO");
+    actions.clearProgress();
+    assert.deepEqual([getState().passed, getState().electivePlan], [[], []]);
+});
+
+test("Ações de Cursando agora", () => {
+    resetState();
+    actions.addCurrent({ id: "ALP2", nota: 8, falt: 0, cum: 40, prev: 76 });
+    assert.equal(getState().current[0].nota, 8);
+    assert.equal(actions.updateCurrent("ALP2", { falt: 3 }).falt, 3);
+    assert.equal(actions.updateCurrent("COEX", { falt: 1 }), undefined);
+
+    assert.equal(actions.toggleGradeLink("ALP2").autoGrade, false);
+    assert.equal(actions.toggleGradeLink("ALP2").autoGrade, true);
+
+    actions.updateCurrent("ALP2", { fase: "Finalizada" });
+    const { item, fin } = actions.removeCurrent("ALP2");
+    assert.equal(item.id, "ALP2");
+    assert.equal(fin.status, "pass");
+    assert.deepEqual(getState().current, []);
+    assert.ok(getState().passed.includes("ALP1"), "aprovada entra no histórico com os pré-requisitos");
+
+    resetState();
+    actions.addCurrent({ id: "COEX", nota: 2, fase: "Finalizada" });
+    assert.equal(actions.removeCurrent("COEX").fin.status, "fail");
+    assert.deepEqual(getState().passed, [], "reprovada não entra no histórico");
 });

@@ -6,7 +6,7 @@ import { C, ORDER, DIAS, HORAS, esc, hasCourse, S, fixCur } from "../state.js";
 import { passedSet } from "../planner.js";
 import { semAtual } from "../calendar.js";
 import { confirma, $ } from "./common.js";
-import { update } from "../ui.js";
+import { commit } from "../actions.js";
 
 // ---------- ABA: HORÁRIOS ----------
 export function renderHor() {
@@ -71,12 +71,12 @@ export function initScheduleEvents() {
         if (k === "id" && val && !(S.current || []).some(r => r.id === val) && !passedSet().has(val)) {
             S.current = [...(S.current || []), fixCur({ id: val })];
         }
-        update();
+        commit();
     };
 
     $("horClear").onclick = e =>
         confirma(e.currentTarget, "Clique de novo para limpar", () => {
             S.hor.cells = {};
-            update();
+            commit();
         });
 }

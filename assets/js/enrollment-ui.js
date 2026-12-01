@@ -17,7 +17,8 @@ import {
     persist
 } from "./state.js";
 import { passedSet } from "./planner.js";
-import { toast, confirma, update } from "./ui.js";
+import { toast, confirma } from "./ui.js";
+import { commit } from "./actions.js";
 import {
     ENROLL_STATE,
     getEnrollWeeks,
@@ -408,8 +409,7 @@ function handleApply(decision) {
         toast("Nenhuma matéria recomendada para aplicar.");
         return;
     }
-    persist();
-    update();
+    commit();
     toast(`✓ Aplicado com sucesso: ${decision.recommended.length} matéria(s) em curso e ${result.slots} horário(s) organizados!`);
 }
 
@@ -419,8 +419,7 @@ function handleApplySchedule(weeklyGrid) {
         toast("Nenhuma grade gerada para aplicar aos Horários.");
         return;
     }
-    persist();
-    update();
+    commit();
     toast(`✓ ${count} horário(s) organizados na aba Horários!`);
 }
 

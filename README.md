@@ -73,6 +73,7 @@ Os dados (disciplinas, semestres, carga horária e pré-requisitos) foram extra�
 - `assets/data/courses/index.json` — catálogo manifesto dos cursos disponíveis no sistema.
 - `assets/data/courses/bcc-2022.json`, `bcc-2018.json`, `pedagogia-2023.json` — arquivos JSON independentes por curso (metadados, regras de TCC/estágio, atividades complementares e matriz curricular).
 - `assets/data/equivalence/bcc-equivalence.json` — matriz estruturada em JSON puro com as 67 disciplinas de 2018 e 65 de 2022/2023, mapeamento bidirecional e metadados de autenticidade (SUAP nº 1787471).
+- `assets/js/actions.js` — ações que alteram o estado `S` e `commit()`, que salva e redesenha. A interface não escreve em `S` diretamente.
 - `assets/js/courses.js` — carregador e validador de schema (`validateCourseConfig()`) dos arquivos JSON de cursos.
 - `assets/js/state.js` — grafo curricular (`C`, `ORDER`, `anc`, `desc`, `depth`, `rebuildCourseGraph()`), estado global (`S`), alternância reativa sem reload (`switchCourse()`), validação formal de JSON (`validateStateSchema()`), escape HTML (`esc()`), sanitização (`sanitizeState()`) e persistência (`persist()`).
 - `assets/js/risk.js` — cálculo de risco de reprovação (`risk()`, `riskMap()`), prioridade automática (`effPrio()`), sincronização de notas de avaliações (`syncSubjectGrades()`) e calculadora do Anexo III (`acCalc()`).

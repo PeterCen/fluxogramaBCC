@@ -6,7 +6,7 @@ import { KEY, S, setState, switchCourse, validateStateSchema, setFileHandle } fr
 import { toast, $ } from "./common.js";
 import { inspectCard, build } from "./flow.js";
 import { updateCourseInfo } from "./settings.js";
-import { update } from "../ui.js";
+import { commit } from "../actions.js";
 
 /** Liga os botões de salvar e carregar JSON. */
 export function initIOEvents() {
@@ -22,7 +22,7 @@ export function initIOEvents() {
                 const w = await fh.createWritable();
                 await w.write(txt);
                 await w.close();
-                update();
+                commit();
                 return;
             } catch (e) {
                 if (e.name === "AbortError") return;
@@ -62,11 +62,11 @@ export function initIOEvents() {
                 inspectCard(null);
                 updateCourseInfo();
                 build();
-                update();
+                commit();
                 toast("Curso alternado e backup importado com sucesso!");
             } else {
                 setState(j);
-                update();
+                commit();
                 toast("Backup importado com sucesso!");
             }
         } catch (err) {

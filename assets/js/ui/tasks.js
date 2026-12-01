@@ -8,7 +8,7 @@ import { ymd, pd, addDays, planTasks } from "../calendar.js";
 import { bindTablist } from "./tabs.js";
 import { renderTasksList, renderTasksSubjects, renderCal } from "./task-views.js";
 import { $ } from "./common.js";
-import { update } from "../ui.js";
+import { commit } from "../actions.js";
 
 // ---------- ABA: PRAZOS (TAREFAS, PROVAS, NOTAS E CALENDÁRIO) ----------
 let calMonth = new Date();
@@ -62,7 +62,7 @@ window.openTasksForSubject = function (subjId) {
     if (window.showTab) window.showTab("t-tr");
     S.trFilterSubj = subjId;
     S.trView = "subjects";
-    update();
+    commit();
     setTimeout(() => {
         const card = $("subj-card-" + subjId);
         if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -136,8 +136,8 @@ export function initTaskEvents() {
     $("calPrev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); renderTasks(); };
     $("calNext").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); renderTasks(); };
     $("calToday").onclick = () => { calMonth = new Date(); calMonth.setDate(1); renderTasks(); };
-    $("trCap").oninput = e => { S.cap = +e.target.value; update(); };
-    $("trWk").onchange = e => { S.weekend = e.target.checked; update(); };
+    $("trCap").oninput = e => { S.cap = +e.target.value; commit(); };
+    $("trWk").onchange = e => { S.weekend = e.target.checked; commit(); };
 
     $("btnToggleForm").onclick = () => {
         const wrap = $("trFormWrap");
@@ -157,17 +157,17 @@ export function initTaskEvents() {
     const trViewBtns = [...document.querySelectorAll(".tr-v-btn")];
     bindTablist($("trViewSw"), trViewBtns, b => b.dataset.v, (v, focusBtn) => {
         S.trView = VALID_VIEWS_TR.includes(v) ? v : "list";
-        update();
+        commit();
         if (focusBtn) {
             const active = trViewBtns.find(b => b.dataset.v === S.trView);
             if (active && typeof active.focus === "function") active.focus();
         }
     });
 
-    if ($("trFilterSubj")) $("trFilterSubj").onchange = e => { S.trFilterSubj = e.target.value; update(); };
-    if ($("trFilterType")) $("trFilterType").onchange = e => { S.trFilterType = e.target.value; update(); };
-    if ($("trFilterStatus")) $("trFilterStatus").onchange = e => { S.trFilterStatus = e.target.value; update(); };
-    if ($("trSort")) $("trSort").onchange = e => { S.trSort = e.target.value; update(); };
+    if ($("trFilterSubj")) $("trFilterSubj").onchange = e => { S.trFilterSubj = e.target.value; commit(); };
+    if ($("trFilterType")) $("trFilterType").onchange = e => { S.trFilterType = e.target.value; commit(); };
+    if ($("trFilterStatus")) $("trFilterStatus").onchange = e => { S.trFilterStatus = e.target.value; commit(); };
+    if ($("trSort")) $("trSort").onchange = e => { S.trSort = e.target.value; commit(); };
 
     $("trAdd").onclick = () => {
         const subj = $("trSubj").value;
@@ -219,7 +219,7 @@ export function initTaskEvents() {
         }
 
         resetTaskForm();
-        update();
+        commit();
     };
 
     const handleTaskEvents = e => {
@@ -229,7 +229,7 @@ export function initTaskEvents() {
         if (e.type === "click") {
             if (act === "filter-subj") {
                 S.trFilterSubj = e.target.dataset.subj;
-                update();
+                commit();
                 return;
             }
             if (act === "new-for-subj") {
@@ -244,7 +244,7 @@ export function initTaskEvents() {
 
             if (act === "rm") {
                 S.tasks = S.tasks.filter(x => x.id !== id);
-                update();
+                commit();
             } else if (act === "edit") {
                 openEditTaskModal(t);
             }
@@ -270,7 +270,7 @@ export function initTaskEvents() {
                 } else if (newStatus === "avaliada") {
                     t.done = true;
                 }
-                update();
+                commit();
             } else if (act === "set-got") {
                 const v = e.target.value.trim();
                 if (v === "") {
@@ -281,13 +281,13 @@ export function initTaskEvents() {
                     t.status = "avaliada";
                     t.done = true;
                 }
-                update();
+                commit();
             } else if (act === "set-pts") {
                 t.pts = Math.max(0, parseFloat(e.target.value) || 0);
-                update();
+                commit();
             } else if (act === "set-eff") {
                 t.eff = Math.max(0.5, parseFloat(e.target.value) || 0.5);
-                update();
+                commit();
             }
         }
     };

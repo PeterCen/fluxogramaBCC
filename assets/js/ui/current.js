@@ -2,10 +2,10 @@
  * Aba Cursando agora. (ui/current.js)
  */
 
-import { C, ORDER, anc, PRIO, FASE, TAGC, esc, S, fixCur, taskStatus } from "../state.js";
+import { C, ORDER, PRIO, FASE, TAGC, esc, S, taskStatus } from "../state.js";
 import { risk, getFinStatus, sortCur } from "../risk.js";
 import { fmt, optList, toast, $ } from "./common.js";
-import { update } from "../ui.js";
+import { commit, addCurrent, updateCurrent, toggleGradeLink, removeCurrent } from "../actions.js";
 
 // ---------- ABA: CURSANDO AGORA / ESTATÍSTICAS ----------
 export function resetCursForm() {
@@ -200,9 +200,9 @@ export function initCurrentEvents() {
         if (nota !== "") data.nota = Math.min(10, Math.max(0, parseFloat(nota) || 0));
         if (falt !== "") data.falt = Math.max(0, parseInt(falt) || 0);
 
-        S.current = [...(S.current || []), fixCur(data)];
+        addCurrent(data);
         resetCursForm();
-        update();
+        commit();
     };
 
     const cb = $("curBody");
@@ -212,7 +212,7 @@ export function initCurrentEvents() {
         if (!tr || !k) return;
         const r = S.current.find(x => x.id === tr.dataset.id);
         if (k === "nota" || k === "pts") {
-            r.autoGrade = false;
+            updateCurrent(r.id, { autoGrade: false });
         }
         let v = e.target.type === "number"
             ? Math.max(0, parseFloat(e.target.value) || 0)
@@ -221,7 +221,7 @@ export function initCurrentEvents() {
             v = 10;
             toast("Valor máximo é 10.");
         }
-        r[k] = v;
+        updateCurrent(r.id, { [k]: v });
         if (k === "fase" && v === "Finalizada") {
             const fin = getFinStatus(r);
             if (fin.status === "pass") {
@@ -238,7 +238,7 @@ export function initCurrentEvents() {
         if (k === "falt" && r.prev && r.falt > r.prev) {
             toast("Faltas não podem passar das aulas previstas.");
         }
-        update();
+        commit();
     };
 
     cb.onclick = e => {
@@ -253,27 +253,17 @@ export function initCurrentEvents() {
             return;
         }
         if (act === "toggle-link") {
-            const r = S.current.find(x => x.id === subjId);
-            if (r) {
-                r.autoGrade = r.autoGrade === false;
-                update();
-            }
+            if (toggleGradeLink(subjId)) commit();
             return;
         }
         if (!e.target.hasAttribute("data-rm")) return;
         const id = e.target.closest("tr").dataset.id;
 
-        // 1. Busca os dados da matéria que está sendo removida
-        const item = (S.current || []).find(x => x.id === id);
+        // Remove de 'Cursando agora' (aprovadas vão para o histórico) e avisa o resultado
+        const { item, fin } = removeCurrent(id);
 
         if (item && item.fase === "Finalizada") {
-            const fin = getFinStatus(item);
             if (fin && fin.status === "pass") {
-                // Aprovado com sucesso! Adiciona no histórico permanente
-                const P = new Set(S.passed);
-                P.add(id);
-                anc(id).forEach(x => P.add(x));
-                S.passed = [...P];
                 toast(`${C[id]?.name || id} aprovada com média ${fmt(item.nota)}! Carga horária somada à conclusão do curso.`, true);
             } else if (fin && fin.status === "ifa") {
                 toast(`${C[id]?.name || id} removida com status IFA (média ${fmt(item.nota)}). Não foi adicionada à conclusão do curso.`, false);
@@ -282,8 +272,6 @@ export function initCurrentEvents() {
             }
         }
 
-        // 2. Remove de 'Cursando agora' e recalcula a tela
-        S.current = S.current.filter(x => x.id !== id);
-        update();
+        commit();
     };
 }
