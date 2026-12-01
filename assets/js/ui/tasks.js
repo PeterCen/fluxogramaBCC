@@ -8,7 +8,7 @@ import { ymd, pd, addDays, planTasks } from "../calendar.js";
 import { bindTablist } from "./tabs.js";
 import { renderTasksList, renderTasksSubjects, renderCal } from "./task-views.js";
 import { $ } from "./common.js";
-import { commit } from "../actions.js";
+import { commit, saveTask, setTaskStatus, setTaskGrade, setTaskPoints, setTaskEffort, removeTask } from "../actions.js";
 
 // ---------- ABA: PRAZOS (TAREFAS, PROVAS, NOTAS E CALENDÁRIO) ----------
 let calMonth = new Date();
@@ -179,44 +179,10 @@ export function initTaskEvents() {
 
         const pts = Math.max(0, parseFloat($("trPts").value) || 0);
         const gotVal = $("trGot").value.trim();
-        let status = statusVal;
-        let got = null;
-        if (gotVal !== "") {
-            got = Math.max(0, parseFloat(gotVal) || 0);
-            status = "avaliada";
-        } else if (status === "avaliada") {
-            status = "avaliando";
-        }
+        const got = gotVal === "" ? null : Math.max(0, parseFloat(gotVal) || 0);
         const eff = Math.max(0.5, parseFloat($("trEff").value) || 1);
-        const done = status === "avaliando" || status === "avaliada";
 
-        if (editingTaskId) {
-            const t = (S.tasks || []).find(x => x.id === editingTaskId);
-            if (t) {
-                t.subj = subj;
-                t.type = type;
-                t.status = status;
-                t.title = title;
-                t.due = due;
-                t.pts = pts;
-                t.got = got;
-                t.eff = eff;
-                t.done = done;
-            }
-        } else {
-            S.tasks.push({
-                id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-                subj,
-                type: $("trType").value,
-                status,
-                title,
-                due,
-                pts,
-                got,
-                eff,
-                done
-            });
-        }
+        saveTask({ subj, type, status: statusVal, title, due, pts, got, eff }, editingTaskId);
 
         resetTaskForm();
         commit();
@@ -243,7 +209,7 @@ export function initTaskEvents() {
             if (!t) return;
 
             if (act === "rm") {
-                S.tasks = S.tasks.filter(x => x.id !== id);
+                removeTask(id);
                 commit();
             } else if (act === "edit") {
                 openEditTaskModal(t);
@@ -259,34 +225,16 @@ export function initTaskEvents() {
             if (!t) return;
 
             if (act === "set-status") {
-                const newStatus = e.target.value;
-                t.status = newStatus;
-                if (newStatus === "pendente") {
-                    t.done = false;
-                    t.got = null;
-                } else if (newStatus === "avaliando") {
-                    t.done = true;
-                    t.got = null;
-                } else if (newStatus === "avaliada") {
-                    t.done = true;
-                }
+                setTaskStatus(id, e.target.value);
                 commit();
             } else if (act === "set-got") {
-                const v = e.target.value.trim();
-                if (v === "") {
-                    t.got = null;
-                    if (t.status === "avaliada") t.status = "avaliando";
-                } else {
-                    t.got = Math.max(0, parseFloat(v) || 0);
-                    t.status = "avaliada";
-                    t.done = true;
-                }
+                setTaskGrade(id, e.target.value.trim());
                 commit();
             } else if (act === "set-pts") {
-                t.pts = Math.max(0, parseFloat(e.target.value) || 0);
+                setTaskPoints(id, Math.max(0, parseFloat(e.target.value) || 0));
                 commit();
             } else if (act === "set-eff") {
-                t.eff = Math.max(0.5, parseFloat(e.target.value) || 0.5);
+                setTaskEffort(id, Math.max(0.5, parseFloat(e.target.value) || 0.5));
                 commit();
             }
         }

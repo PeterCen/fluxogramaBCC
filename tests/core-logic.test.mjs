@@ -1016,3 +1016,32 @@ test("Ações de Cursando agora", () => {
     assert.equal(actions.removeCurrent("COEX").fin.status, "fail");
     assert.deepEqual(getState().passed, [], "reprovada não entra no histórico");
 });
+
+test("Ações de atividades (Prazos)", () => {
+    resetState({ current: [{ id: "ALP2" }] });
+    const base = { subj: "ALP2", type: "prova", title: "P1", due: "2026-12-10", pts: 4, eff: 3 };
+    const task = () => getState().tasks[0];
+
+    actions.saveTask({ ...base, status: "avaliada", got: null });
+    assert.equal(task().status, "avaliando", "sem nota não fica 'avaliada'");
+    assert.equal(task().done, true);
+
+    actions.saveTask({ ...base, status: "pendente", got: 3, title: "P1b" }, task().id);
+    assert.equal(getState().tasks.length, 1, "edição não duplica");
+    assert.deepEqual([task().title, task().status, task().got], ["P1b", "avaliada", 3]);
+
+    actions.setTaskStatus(task().id, "pendente");
+    assert.deepEqual([task().got, task().done], [null, false]);
+
+    actions.setTaskGrade(task().id, "2.5");
+    assert.deepEqual([task().got, task().status, task().done], [2.5, "avaliada", true]);
+    actions.setTaskGrade(task().id, "");
+    assert.deepEqual([task().got, task().status], [null, "avaliando"]);
+
+    actions.setTaskPoints(task().id, 5);
+    actions.setTaskEffort(task().id, 2);
+    assert.deepEqual([task().pts, task().eff], [5, 2]);
+
+    actions.removeTask(task().id);
+    assert.deepEqual(getState().tasks, []);
+});

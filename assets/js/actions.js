@@ -92,3 +92,74 @@ export function removeCurrent(id) {
     S.current = (S.current || []).filter(r => r.id !== id);
     return { item, fin };
 }
+
+// ---------- ATIVIDADES (PRAZOS) ----------
+
+const findTask = id => (S.tasks || []).find(t => t.id === id);
+
+/**
+ * Cria uma atividade ou, quando `editingId` é informado, atualiza a existente.
+ * Com nota lançada o status passa a 'avaliada'; sem nota, 'avaliada' volta a 'avaliando'.
+ */
+export function saveTask({ subj, type, status, title, due, pts, got, eff }, editingId = null) {
+    let st = status;
+    if (got !== null) st = "avaliada";
+    else if (st === "avaliada") st = "avaliando";
+    const done = st === "avaliando" || st === "avaliada";
+    const fields = { subj, type, status: st, title, due, pts, got, eff, done };
+
+    if (editingId) {
+        const t = findTask(editingId);
+        if (t) Object.assign(t, fields);
+    } else {
+        const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        S.tasks.push({ id, ...fields });
+    }
+}
+
+/** Altera o status da atividade, ajustando a nota e a marcação de concluída. */
+export function setTaskStatus(id, status) {
+    const t = findTask(id);
+    if (!t) return;
+    t.status = status;
+    if (status === "pendente") {
+        t.done = false;
+        t.got = null;
+    } else if (status === "avaliando") {
+        t.done = true;
+        t.got = null;
+    } else if (status === "avaliada") {
+        t.done = true;
+    }
+}
+
+/** Lança a nota obtida a partir do texto digitado; texto vazio remove a nota. */
+export function setTaskGrade(id, text) {
+    const t = findTask(id);
+    if (!t) return;
+    if (text === "") {
+        t.got = null;
+        if (t.status === "avaliada") t.status = "avaliando";
+    } else {
+        t.got = Math.max(0, parseFloat(text) || 0);
+        t.status = "avaliada";
+        t.done = true;
+    }
+}
+
+/** Altera quantos pontos a atividade vale. */
+export function setTaskPoints(id, pts) {
+    const t = findTask(id);
+    if (t) t.pts = pts;
+}
+
+/** Altera as horas de estudo estimadas. */
+export function setTaskEffort(id, eff) {
+    const t = findTask(id);
+    if (t) t.eff = eff;
+}
+
+/** Exclui a atividade. */
+export function removeTask(id) {
+    S.tasks = (S.tasks || []).filter(t => t.id !== id);
+}
