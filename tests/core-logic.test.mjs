@@ -129,6 +129,10 @@ const {
     migratePassedDisciplines,
     filterEquivalence,
     calcEquivalenceStats,
+    renderCourseOptions
+} = await import("../assets/js/script.js");
+
+const {
     formatSlotLabel,
     getDefaultCourseSlots,
     calcGraduationImpact,
@@ -145,9 +149,8 @@ const {
     populateDefaultSemesterOffers,
     findMaxCoursesSchedule,
     applyEnrollment,
-    ENROLL_STATE,
-    renderCourseOptions
-} = await import("../assets/js/script.js");
+    ENROLL_STATE
+} = await import("../assets/js/enrollment-core.js");
 
 function resetState(overrides = {}) {
     return setState({
@@ -741,7 +744,7 @@ test("Estatísticas e KPIs de aproveitamento (calcEquivalenceStats)", () => {
 });
 
 // ============================================================================
-// TESTES DO MÓDULO DE TOMADA DE DECISÃO E INSCRIÇÃO (enrollment.js)
+// TESTES DO MÓDULO DE TOMADA DE DECISÃO E INSCRIÇÃO (enrollment-core.js)
 // ============================================================================
 
 test("Identificação e filtragem de ofertas por paridade semestral (populateDefaultOfferings)", () => {

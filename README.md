@@ -79,7 +79,8 @@ Os dados (disciplinas, semestres, carga horária e pré-requisitos) foram extra�
 - `assets/js/planner.js` — planejador guloso de semestres por caminho crítico (`simulate()`), seleção de eletivas (`electivesPlanned()`), regras de TCC/estágio (`tccOpen()`) e simulação Monte Carlo (`monte()`, `seed()`).
 - `assets/js/calendar.js` — utilitários de datas, fórmulas de importância/urgência/prioridade (`importance()`, `urgency()`, `prioOf()`) e planejador diário de estudo no calendário (`planTasks()`).
 - `assets/js/equivalence.js` — matriz de equivalência bidirecional (`migratePassedDisciplines()`, `filterEquivalence()`, `calcEquivalenceStats()`, `renderEquivalence()`).
-- `assets/js/enrollment.js` — gerenciamento dinâmico de semanas de oferta, validação de pré-requisitos em células, algoritmo de maximização de matérias (cardinalidade), desempates por semestre básico, avaliação de trocas multi-matérias (1 vs N) e aplicação unificada em Cursando e Horários.
+- `assets/js/enrollment-core.js` — algoritmos e estado da inscrição, sem DOM: semanas de oferta, pré-requisitos, maximização de matérias (cardinalidade), desempates por semestre básico, trocas multi-matérias (1 vs N) e aplicação em Cursando e Horários.
+- `assets/js/enrollment-ui.js` — renderização e eventos da aba Inscrição.
 - `assets/js/ui.js` — abas acessíveis WAI-ARIA (`bindTablist()`), renderização do fluxograma, modo mobile/toque, fallback em lista, tabelas e listeners de eventos.
 - `assets/js/script.js` — ponto de entrada principal que inicializa e reexporta os módulos da aplicação.
 - `assets/js/feedback.js` e `assets/js/config.js` — chamada para envio de feedback via Formspree.

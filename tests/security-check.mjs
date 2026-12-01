@@ -251,7 +251,8 @@ const JS_MODULES = [
     "assets/js/planner.js",
     "assets/js/calendar.js",
     "assets/js/equivalence.js",
-    "assets/js/enrollment.js",
+    "assets/js/enrollment-core.js",
+    "assets/js/enrollment-ui.js",
     "assets/js/ui.js",
     "assets/js/script.js",
     "assets/js/feedback.js"
