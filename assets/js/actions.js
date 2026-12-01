@@ -6,8 +6,9 @@
  * `commit()` uma única vez.
  */
 
-import { S, C, anc, desc, fixCur, OBR, EST } from "./state.js";
-import { getFinStatus } from "./risk.js";
+import { S, C, anc, desc, fixCur, OBR, EST, persist } from "./state.js";
+import { getFinStatus, syncSubjectGrades } from "./risk.js";
+import { normalizeEnrollOffers } from "./enrollment-core.js";
 import { passedSet } from "./planner.js";
 
 let render = () => { };
@@ -17,9 +18,17 @@ export function registerRenderer(fn) {
     render = fn;
 }
 
-/** Conclui um conjunto de ações: salva e redesenha a tela. */
+/** Ajusta os valores derivados do estado, que dependem do que as ações alteraram. */
+function normalizeState() {
+    syncSubjectGrades();
+    normalizeEnrollOffers();
+}
+
+/** Conclui um conjunto de ações: ajusta os valores derivados, redesenha a tela e salva. */
 export function commit() {
+    normalizeState();
     render();
+    persist();
 }
 
 // ---------- APROVADAS E ELETIVAS ----------

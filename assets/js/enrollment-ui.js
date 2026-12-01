@@ -13,7 +13,6 @@ import {
     DIAS,
     HORAS,
     esc,
-    hasCourse,
     persist
 } from "./state.js";
 import { passedSet } from "./planner.js";
@@ -275,11 +274,6 @@ export function renderEnrollment() {
     if (!panel) return;
 
     const weeks = getEnrollWeeks();
-    if (!S.enrollOffers) S.enrollOffers = {};
-
-    weeks.forEach(w => {
-        if (!S.enrollOffers[w]) S.enrollOffers[w] = {};
-    });
 
     const passed = passedSet();
 
@@ -308,18 +302,14 @@ export function renderEnrollment() {
     const container = $("enrollSemestersContainer");
     if (container) {
         container.innerHTML = weeks.map((weekId, idx) => {
-            const curWeekOffers = S.enrollOffers[weekId] || {};
+            const curWeekOffers = S.enrollOffers?.[weekId] || {};
             const semCount = Object.keys(curWeekOffers).length;
 
             const rowsHtml = HORAS.map((h, i) =>
                 `<tr><th>${esc(h)}</th>` +
                 DIAS.map((_d, j) => {
                     const slotKey = `${i}-${j}`;
-                    let selId = curWeekOffers[slotKey] || "";
-                    if (selId && (!hasCourse(selId) || passed.has(selId) || !(C[selId].pre || []).every(p => passed.has(p)))) {
-                        delete curWeekOffers[slotKey];
-                        selId = "";
-                    }
+                    const selId = curWeekOffers[slotKey] || "";
 
                     const optSemHtml = semsWithCourses.map(s => {
                         const label = (s === 9 || s === 10)

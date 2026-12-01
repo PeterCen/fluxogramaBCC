@@ -33,7 +33,7 @@ import {
     registerEnrollmentRenderer
 } from "./ui.js";
 import { initEquivalenceUI, renderEquivalence } from "./equivalence.js";
-import { registerRenderer } from "./actions.js";
+import { registerRenderer, commit } from "./actions.js";
 import { initEnrollmentUI, renderEnrollment } from "./enrollment-ui.js";
 
 registerRenderer(update);
@@ -44,4 +44,4 @@ initEvents();
 initEquivalenceUI();
 initEnrollmentUI();
 build();
-update();
+commit();

@@ -3,7 +3,7 @@
  */
 
 import { C, VALID_VIEWS_TR, esc, S, taskStatus } from "../state.js";
-import { syncSubjectGrades } from "../risk.js";
+import {  } from "../risk.js";
 import { ymd, pd, addDays, planTasks } from "../calendar.js";
 import { bindTablist } from "./tabs.js";
 import { renderTasksList, renderTasksSubjects, renderCal } from "./task-views.js";
@@ -70,7 +70,6 @@ window.openTasksForSubject = function (subjId) {
 };
 
 export function renderTasks() {
-    syncSubjectGrades();
     const cur = S.current || [];
     const today = pd(ymd(new Date()));
 

@@ -60,11 +60,7 @@ export function getAllEnrollmentSemesters(startHalf = S.startHalf) {
  * Retorna a lista de semanas ativas cadastradas pelo usuário.
  */
 export function getEnrollWeeks() {
-    if (Array.isArray(S.enrollWeeks) && S.enrollWeeks.length > 0) {
-        return S.enrollWeeks;
-    }
-    S.enrollWeeks = [1];
-    return S.enrollWeeks;
+    return Array.isArray(S.enrollWeeks) && S.enrollWeeks.length > 0 ? S.enrollWeeks : [1];
 }
 
 /**
@@ -795,4 +791,23 @@ export function clearEnrollOffers() {
     if (!S.enrollOffers) S.enrollOffers = {};
     weeks.forEach(w => { S.enrollOffers[w] = {}; });
     ENROLL_STATE.analysisRun = false;
+}
+
+/**
+ * Garante ao menos uma semana de oferta, com sua grade, e retira dos horários as matérias que
+ * deixaram de ser elegíveis (já concluídas ou com pré-requisito pendente).
+ */
+export function normalizeEnrollOffers() {
+    S.enrollWeeks = getEnrollWeeks();
+    if (!S.enrollOffers) S.enrollOffers = {};
+    const passed = passedSet();
+
+    S.enrollWeeks.forEach(w => {
+        const offers = S.enrollOffers[w] || (S.enrollOffers[w] = {});
+        for (const [slotKey, cid] of Object.entries(offers)) {
+            if (!hasCourse(cid) || passed.has(cid) || !(C[cid].pre || []).every(p => passed.has(p))) {
+                delete offers[slotKey];
+            }
+        }
+    });
 }

@@ -1,12 +1,12 @@
 /**
  * Ponto de Entrada da Interface (ui.js)
  *
- * Reexporta a API pública da interface e orquestra update() e initEvents().
+ * Reexporta a API pública da interface e orquestra update() (só desenha, sem alterar o estado) e initEvents().
  * A implementação de cada aba fica em assets/js/ui/.
  */
 
-import { CUR, C, OBR, EST, TCC_IDS, ELETIVAS, AC_REQ, esc, S, persist } from "./state.js";
-import { risk, syncSubjectGrades, acTotal } from "./risk.js";
+import { CUR, C, OBR, EST, TCC_IDS, ELETIVAS, AC_REQ, esc, S } from "./state.js";
+import { risk, acTotal } from "./risk.js";
 import { label, electivesPlanned, passedSet, simulate, monte } from "./planner.js";
 import { renderFlow } from "./ui/flow.js";
 import { initFlowControls } from "./ui/flow-panels.js";
@@ -37,7 +37,6 @@ export function registerEnrollmentRenderer(fn) {
 
 // ---------- ATUALIZAÇÃO GERAL (KPIs, TIMELINE E SUB-PAINÉIS) ----------
 export function update() {
-    syncSubjectGrades();
     const P = passedSet();
     const best = simulate(0, 0);
     const plan = +S.scen === 1 ? simulate(0, 1) : best;
@@ -116,7 +115,6 @@ export function update() {
     renderAC();
     if (renderEquivFn) renderEquivFn();
     if (renderEnrollFn) renderEnrollFn();
-    persist();
 }
 
 // ---------- INICIALIZAÇÃO DE EVENTOS E CONTROLES DA INTERFACE ----------

@@ -1073,3 +1073,22 @@ test("setPref altera preferências e recusa outros campos", () => {
     assert.throws(() => actions.setPref("passed", []), /Preferência desconhecida/);
     assert.throws(() => actions.setPref("__proto__", {}), /Preferência desconhecida/);
 });
+
+test("Desenhar a tela não altera S; commit() ajusta os valores derivados (#58)", async () => {
+    const { update } = await import("../assets/js/script.js");
+    resetState({
+        passed: ["ALP1"],
+        current: [{ id: "ALP2" }],
+        tasks: [{ subj: "ALP2", title: "P1", pts: 4, got: 3 }],
+        enrollWeeks: [1, 2],
+        enrollOffers: { 1: { "0-0": "ALP1", "0-1": "COEX" } }
+    });
+    const before = JSON.stringify(getState());
+    update();
+    assert.equal(JSON.stringify(getState()), before, "update() deve apenas desenhar");
+
+    actions.commit();
+    assert.equal(getState().current[0].nota, 3, "nota sincronizada com as avaliações");
+    assert.deepEqual(getState().enrollOffers[1], { "0-1": "COEX" }, "oferta já concluída é retirada");
+    assert.deepEqual(getState().enrollOffers[2], {});
+});
