@@ -1,7 +1,7 @@
 # Fluxograma do Curso — Bacharelado em Ciência da Computação (IFSP Presidente Epitácio)
 
 Página única ([index.html](index.html)), sem dependências: basta abrir no navegador.
-Os dados (disciplinas, semestres, carga horária e pré-requisitos) foram extraídos do PPC 2022 (`2022.12.06-PPC-BAC-Ciência-Computação-PEP-Reformulação.pdf`).
+Os dados (disciplinas, semestres, carga horária e pré-requisitos) foram extraídos do PPC 2022 (`docs/ppc/2022.12.06-PPC-BAC-Ciencia-Computacao-PEP-Reformulacao.pdf`).
 
 > [!IMPORTANT]
 > **Aviso de Estimativas Não Oficiais (Isenção de Responsabilidade):**
@@ -31,7 +31,7 @@ Os dados (disciplinas, semestres, carga horária e pré-requisitos) foram extra�
     - Preenche e organiza automaticamente a grade semanal da aba **"Horários"** (`S.hor.cells`), eliminando choques e limpando slots obsoletos, preservando anotações de salas existentes.
 
 - **Aba de Equivalência Curricular Bidirecional (PPC 2018 ↔ PPC 2022/2023)**:
-  - **Matriz Oficial Certificada**: baseada integralmente no documento formal assinado digitalmente pela Coordenação de Curso (`equivalencia matérias.pdf`, SUAP nº 1787471 · Código de Autenticação 406de5f92c · Portaria CBCC-PEP · Coordenador Prof. André Luis Olivete).
+  - **Matriz Oficial Certificada**: baseada integralmente no documento formal assinado digitalmente pela Coordenação de Curso (`equivalencia-materias.pdf`, SUAP nº 1787471 · Código de Autenticação 406de5f92c · Portaria CBCC-PEP · Coordenador Prof. André Luis Olivete).
   - **Suporte Bidirecional Completo**:
     - **Grade Antiga (PPC 2018) ➔ Grade Nova (PPC 2022/2023)**: mapeia todas as 67 disciplinas (57 equivalentes diretas e 10 sem correspondência: `EL1C1`, `LACC1`, `LOGC1`, `FDSC2`, `FNCC4`, `TBDC5`, `CEMC6`, `TESC0`, `TEPC0`, `TPWC0`).
     - **Grade Nova (PPC 2022/2023) ➔ Grade Antiga (PPC 2018)**: mapeia todas as 65 disciplinas (57 equivalentes diretas e 8 sem correspondência: `EDG1`, `EXT1`, `EXT2`, `ACAL`, `EXT3`, `EXT4`, `TCOM`, `SMIC`).
@@ -93,14 +93,15 @@ Os dados (disciplinas, semestres, carga horária e pré-requisitos) foram extra�
 - `tests/core-logic.test.mjs` — testes unitários da lógica pura de domínio (grafo de pré-requisitos, cálculo de risco, planejador guloso de semestres, simulação Monte Carlo, planejador diário de tarefas, atividades complementares, catálogo multi-curso e equivalência).
 - `.githooks/pre-commit` — hook de pré-commit que executa a verificação de segurança e os testes unitários antes de permitir novos commits.
 - `.github/workflows/security.yml` — workflow de CI (GitHub Actions) que valida pushes e pull requests automaticamente.
-- PDFs na raiz — PPCs e documento formal de equivalência usados como fonte oficial dos dados (`equivalencia matérias.pdf`, Ciência da Computação nova e antiga, e Pedagogia).
+- `docs/ppc/` — PPCs e documento formal de equivalência usados como fonte oficial dos dados (`equivalencia-materias.pdf`, Ciência da Computação nova e antiga, e Pedagogia).
+- `tools/readPDF.html` e `tools/readPDF.js` — ferramenta que lê o PDF de um PPC no navegador e gera o bloco `raw` do JSON do curso (sirva a raiz do projeto e abra `tools/readPDF.html`).
 
 ## Como Atualizar os Dados quando Sair um Novo PPC
 
 Quando o IFSP publicar uma reformulação, retificação ou aprovar um novo PPC de curso, siga este passo a passo para atualizar a aplicação:
 
-1. **Adicionar o PDF Oficial na Raiz**:
-   - Salve o documento PDF oficial na raiz do projeto (ex.: `AAAA.MM.DD-PPC-<CURSO>-PEP.pdf`).
+1. **Adicionar o PDF Oficial em `docs/ppc/`**:
+   - Salve o documento PDF oficial em `docs/ppc/`, com nome sem acentos nem espaços (ex.: `AAAA.MM.DD-PPC-<CURSO>-PEP.pdf`). Para gerar o bloco `raw` a partir dele, use `tools/readPDF.html`.
 2. **Estruturar o JSON do Curso em `assets/data/courses/`**:
    - Crie o arquivo `assets/data/courses/<id-do-curso>.json` (ex.: `bcc-2026.json`):
      - `id`: identificador único alfanumérico (ex.: `"bcc-2026"`).
