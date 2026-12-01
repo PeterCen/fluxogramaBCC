@@ -8,7 +8,7 @@ import { ymd, pd, addDays, planTasks } from "../calendar.js";
 import { bindTablist } from "./tabs.js";
 import { renderTasksList, renderTasksSubjects, renderCal } from "./task-views.js";
 import { $ } from "./common.js";
-import { commit, saveTask, setTaskStatus, setTaskGrade, setTaskPoints, setTaskEffort, removeTask } from "../actions.js";
+import { commit, saveTask, setTaskStatus, setTaskGrade, setTaskPoints, setTaskEffort, removeTask, setPref } from "../actions.js";
 
 // ---------- ABA: PRAZOS (TAREFAS, PROVAS, NOTAS E CALENDÁRIO) ----------
 let calMonth = new Date();
@@ -60,8 +60,8 @@ window.openNewTaskModal = function (subjId) {
 
 window.openTasksForSubject = function (subjId) {
     if (window.showTab) window.showTab("t-tr");
-    S.trFilterSubj = subjId;
-    S.trView = "subjects";
+    setPref("trFilterSubj", subjId);
+    setPref("trView", "subjects");
     commit();
     setTimeout(() => {
         const card = $("subj-card-" + subjId);
@@ -136,8 +136,8 @@ export function initTaskEvents() {
     $("calPrev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); renderTasks(); };
     $("calNext").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); renderTasks(); };
     $("calToday").onclick = () => { calMonth = new Date(); calMonth.setDate(1); renderTasks(); };
-    $("trCap").oninput = e => { S.cap = +e.target.value; commit(); };
-    $("trWk").onchange = e => { S.weekend = e.target.checked; commit(); };
+    $("trCap").oninput = e => { setPref("cap", +e.target.value); commit(); };
+    $("trWk").onchange = e => { setPref("weekend", e.target.checked); commit(); };
 
     $("btnToggleForm").onclick = () => {
         const wrap = $("trFormWrap");
@@ -156,7 +156,7 @@ export function initTaskEvents() {
 
     const trViewBtns = [...document.querySelectorAll(".tr-v-btn")];
     bindTablist($("trViewSw"), trViewBtns, b => b.dataset.v, (v, focusBtn) => {
-        S.trView = VALID_VIEWS_TR.includes(v) ? v : "list";
+        setPref("trView", VALID_VIEWS_TR.includes(v) ? v : "list");
         commit();
         if (focusBtn) {
             const active = trViewBtns.find(b => b.dataset.v === S.trView);
@@ -164,10 +164,10 @@ export function initTaskEvents() {
         }
     });
 
-    if ($("trFilterSubj")) $("trFilterSubj").onchange = e => { S.trFilterSubj = e.target.value; commit(); };
-    if ($("trFilterType")) $("trFilterType").onchange = e => { S.trFilterType = e.target.value; commit(); };
-    if ($("trFilterStatus")) $("trFilterStatus").onchange = e => { S.trFilterStatus = e.target.value; commit(); };
-    if ($("trSort")) $("trSort").onchange = e => { S.trSort = e.target.value; commit(); };
+    if ($("trFilterSubj")) $("trFilterSubj").onchange = e => { setPref("trFilterSubj", e.target.value); commit(); };
+    if ($("trFilterType")) $("trFilterType").onchange = e => { setPref("trFilterType", e.target.value); commit(); };
+    if ($("trFilterStatus")) $("trFilterStatus").onchange = e => { setPref("trFilterStatus", e.target.value); commit(); };
+    if ($("trSort")) $("trSort").onchange = e => { setPref("trSort", e.target.value); commit(); };
 
     $("trAdd").onclick = () => {
         const subj = $("trSubj").value;
@@ -194,7 +194,7 @@ export function initTaskEvents() {
 
         if (e.type === "click") {
             if (act === "filter-subj") {
-                S.trFilterSubj = e.target.dataset.subj;
+                setPref("trFilterSubj", e.target.dataset.subj);
                 commit();
                 return;
             }

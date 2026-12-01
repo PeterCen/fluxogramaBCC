@@ -5,7 +5,7 @@
 import { CURS, KEY, CUR, HAS_TCC, AC_REQ, esc, S, switchCourse, persist } from "../state.js";
 import { confirma, $ } from "./common.js";
 import { inspectCard, build } from "./flow.js";
-import { commit, clearProgress, approveUpToSemester } from "../actions.js";
+import { commit, clearProgress, approveUpToSemester, setPref } from "../actions.js";
 
 /** Atualiza os elementos visuais do cabeçalho do curso, metadados e documento. */
 export function updateCourseInfo() {
@@ -51,16 +51,16 @@ export function syncSettingsControls() {
 
 /** Liga os controles de configuração. */
 export function initSettingsEvents() {
-    $("startYear").onchange = e => { S.startYear = +e.target.value; commit(); };
-    $("startHalf").onchange = e => { S.startHalf = +e.target.value; commit(); };
-    $("maxLoad").oninput = e => { S.maxLoad = +e.target.value; commit(); };
-    $("failRate").oninput = e => { S.failRate = +e.target.value; commit(); };
-    $("parity").onchange = e => { S.respectParity = e.target.checked; commit(); };
-    $("ac").onchange = e => { S.acDone = e.target.checked; commit(); };
-    $("tccBase").onchange = e => { S.tccBase = e.target.value; commit(); };
-    $("expect").oninput = e => { S.expect = +e.target.value; commit(); };
-    $("scen").onchange = e => { S.scen = +e.target.value; commit(); };
-    $("curSort").onchange = e => { S.curSort = e.target.value; commit(); };
+    $("startYear").onchange = e => { setPref("startYear", +e.target.value); commit(); };
+    $("startHalf").onchange = e => { setPref("startHalf", +e.target.value); commit(); };
+    $("maxLoad").oninput = e => { setPref("maxLoad", +e.target.value); commit(); };
+    $("failRate").oninput = e => { setPref("failRate", +e.target.value); commit(); };
+    $("parity").onchange = e => { setPref("respectParity", e.target.checked); commit(); };
+    $("ac").onchange = e => { setPref("acDone", e.target.checked); commit(); };
+    $("tccBase").onchange = e => { setPref("tccBase", e.target.value); commit(); };
+    $("expect").oninput = e => { setPref("expect", +e.target.value); commit(); };
+    $("scen").onchange = e => { setPref("scen", +e.target.value); commit(); };
+    $("curSort").onchange = e => { setPref("curSort", e.target.value); commit(); };
     $("btnClear").onclick = e =>
         confirma(e.currentTarget, "Clique de novo para limpar", () => {
             clearProgress();

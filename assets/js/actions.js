@@ -194,3 +194,17 @@ export function setAcHours(hours) {
 export function setAcUnits(index, units) {
     S.ac[index] = units;
 }
+
+// ---------- PREFERÊNCIAS, FILTROS E ORDENAÇÃO ----------
+
+const PREFS = new Set([
+    "startYear", "startHalf", "maxLoad", "failRate", "respectParity", "acDone", "tccBase",
+    "expect", "scen", "curSort", "cap", "weekend", "trView", "trSort",
+    "trFilterSubj", "trFilterType", "trFilterStatus"
+]);
+
+/** Altera uma preferência, filtro ou ordenação. Dados acadêmicos têm ações próprias. */
+export function setPref(key, value) {
+    if (!PREFS.has(key)) throw new Error(`Preferência desconhecida: ${key}`);
+    S[key] = value;
+}

@@ -1064,3 +1064,12 @@ test("Ações de Horários e Atividades Complementares", () => {
     assert.equal(getState().acHoras, 12);
     assert.equal(getState().ac["0"], 2);
 });
+
+test("setPref altera preferências e recusa outros campos", () => {
+    resetState();
+    actions.setPref("maxLoad", 5);
+    actions.setPref("trView", "cal");
+    assert.deepEqual([getState().maxLoad, getState().trView], [5, "cal"]);
+    assert.throws(() => actions.setPref("passed", []), /Preferência desconhecida/);
+    assert.throws(() => actions.setPref("__proto__", {}), /Preferência desconhecida/);
+});
