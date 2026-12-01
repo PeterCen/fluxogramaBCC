@@ -133,7 +133,7 @@ Contribuições são bem-vindas! Este projeto é mantido por estudantes para est
 
 1. **Execução Local Sem Dependências**:
    - O projeto utiliza JavaScript puro (Vanilla ES Modules) e HTML/CSS padrão. Não é necessário executar `npm install`.
-   - Requisitos: **Node.js LTS (v18+)** para rodar os testes unitários e scripts de verificação.
+   - Requisitos: **Node.js 20.19 ou mais recente** para rodar os testes unitários e scripts de verificação.
    - Para rodar a aplicação localmente no navegador, sirva a pasta com qualquer servidor estático HTTP local:
      ```bash
      # Usando npx
