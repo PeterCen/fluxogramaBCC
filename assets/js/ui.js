@@ -1536,6 +1536,16 @@ export function updateCourseInfo() {
     }
 }
 
+/** Monta as opções do seletor de cursos (#curSw) a partir do catálogo carregado do manifesto (index.json). */
+export function renderCourseOptions() {
+    const sel = $("curSw");
+    if (!sel) return;
+    sel.innerHTML = Object.entries(CURS)
+        .map(([key, c]) => `<option value="${esc(key)}"${key === KEY ? " selected" : ""}>${esc(c.label)}</option>`)
+        .join("");
+    sel.value = KEY;
+}
+
 // ---------- INICIALIZAÇÃO DE EVENTOS E CONTROLES DA INTERFACE ----------
 export function initEvents() {
     $("startYear").onchange = e => { S.startYear = +e.target.value; update(); };
@@ -1789,10 +1799,7 @@ export function initEvents() {
 
     const curSwEl = $("curSw");
     if (curSwEl) {
-        curSwEl.innerHTML = Object.values(CURS)
-            .map(c => `<option value="${esc(c.id)}"${c.id === KEY ? " selected" : ""}>${esc(c.label)}</option>`)
-            .join("");
-        curSwEl.value = KEY;
+        renderCourseOptions();
         curSwEl.onchange = e => {
             const nextKey = e.target.value;
             if (!Object.prototype.hasOwnProperty.call(CURS, nextKey) || nextKey === KEY) return;

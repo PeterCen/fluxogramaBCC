@@ -145,7 +145,8 @@ const {
     populateDefaultSemesterOffers,
     findMaxCoursesSchedule,
     applyEnrollment,
-    ENROLL_STATE
+    ENROLL_STATE,
+    renderCourseOptions
 } = await import("../assets/js/script.js");
 
 function resetState(overrides = {}) {
@@ -939,3 +940,20 @@ test("Estrutura das 4 semanas de oferta, inibição de cursadas e maximização 
 
 
 
+
+test("Seletor de cursos (#curSw) é montado a partir do catálogo, sem opções fixas no HTML (#55)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+    assert.match(html, /<select id="curSw">\s*<\/select>/, "index.html não deve ter opções fixas em #curSw");
+
+    const sel = document.getElementById("curSw");
+    CURS.falso = { ...CURS.nova, id: "falso", label: "Curso Falso <teste>" };
+    try {
+        renderCourseOptions();
+        assert.match(sel.innerHTML, /<option value="falso">Curso Falso &lt;teste&gt;<\/option>/);
+        assert.equal(sel.innerHTML.match(/<option /g).length, Object.keys(CURS).length);
+    } finally {
+        delete CURS.falso;
+        renderCourseOptions();
+    }
+});
