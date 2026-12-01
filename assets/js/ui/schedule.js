@@ -2,11 +2,11 @@
  * Aba Horários. (ui/schedule.js)
  */
 
-import { C, ORDER, DIAS, HORAS, esc, hasCourse, S, fixCur } from "../state.js";
+import { C, ORDER, DIAS, HORAS, esc, hasCourse, S } from "../state.js";
 import { passedSet } from "../planner.js";
 import { semAtual } from "../calendar.js";
 import { confirma, $ } from "./common.js";
-import { commit } from "../actions.js";
+import { commit, setScheduleCell, clearSchedule } from "../actions.js";
 
 // ---------- ABA: HORÁRIOS ----------
 export function renderHor() {
@@ -67,16 +67,13 @@ export function initScheduleEvents() {
         const val = k === "id"
             ? (hasCourse(t.value.trim()) ? t.value.trim() : "")
             : t.value.trim().slice(0, 60);
-        S.hor.cells[c] = { ...(S.hor.cells[c] || {}), [k]: val };
-        if (k === "id" && val && !(S.current || []).some(r => r.id === val) && !passedSet().has(val)) {
-            S.current = [...(S.current || []), fixCur({ id: val })];
-        }
+        setScheduleCell(c, k, val);
         commit();
     };
 
     $("horClear").onclick = e =>
         confirma(e.currentTarget, "Clique de novo para limpar", () => {
-            S.hor.cells = {};
+            clearSchedule();
             commit();
         });
 }

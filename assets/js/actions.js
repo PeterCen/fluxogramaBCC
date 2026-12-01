@@ -8,6 +8,7 @@
 
 import { S, C, anc, desc, fixCur, OBR, EST } from "./state.js";
 import { getFinStatus } from "./risk.js";
+import { passedSet } from "./planner.js";
 
 let render = () => { };
 
@@ -162,4 +163,34 @@ export function setTaskEffort(id, eff) {
 /** Exclui a atividade. */
 export function removeTask(id) {
     S.tasks = (S.tasks || []).filter(t => t.id !== id);
+}
+
+// ---------- HORÁRIOS ----------
+
+/**
+ * Altera a matéria (`field` = 'id') ou a sala ('sala') de um horário. Escolher uma matéria
+ * ainda não cursada também a coloca em "Cursando agora".
+ */
+export function setScheduleCell(slot, field, value) {
+    S.hor.cells[slot] = { ...(S.hor.cells[slot] || {}), [field]: value };
+    if (field === "id" && value && !(S.current || []).some(r => r.id === value) && !passedSet().has(value)) {
+        addCurrent({ id: value });
+    }
+}
+
+/** Apaga toda a grade de horários. */
+export function clearSchedule() {
+    S.hor.cells = {};
+}
+
+// ---------- ATIVIDADES COMPLEMENTARES ----------
+
+/** Define o total manual de horas complementares. */
+export function setAcHours(hours) {
+    S.acHoras = hours;
+}
+
+/** Define a quantidade de unidades de um item da tabela de atividades complementares. */
+export function setAcUnits(index, units) {
+    S.ac[index] = units;
 }

@@ -1045,3 +1045,22 @@ test("Ações de atividades (Prazos)", () => {
     actions.removeTask(task().id);
     assert.deepEqual(getState().tasks, []);
 });
+
+test("Ações de Horários e Atividades Complementares", () => {
+    resetState({ passed: ["ALP1"] });
+    actions.setScheduleCell("0-0", "id", "ALP2");
+    actions.setScheduleCell("0-0", "sala", "B1");
+    assert.deepEqual(getState().hor.cells["0-0"], { id: "ALP2", sala: "B1" });
+    assert.deepEqual(getState().current.map(r => r.id), ["ALP2"], "matéria escolhida entra em Cursando");
+
+    actions.setScheduleCell("0-1", "id", "ALP1");
+    assert.equal(getState().current.length, 1, "matéria aprovada não entra em Cursando");
+
+    actions.clearSchedule();
+    assert.deepEqual(getState().hor.cells, {});
+
+    actions.setAcHours(12);
+    actions.setAcUnits("0", 2);
+    assert.equal(getState().acHoras, 12);
+    assert.equal(getState().ac["0"], 2);
+});
