@@ -93,8 +93,6 @@ const {
     C,
     ORDER,
     OBR,
-    OBR_H,
-    ELETIVAS,
     depth,
     anc,
     desc,
@@ -109,11 +107,7 @@ const {
     half,
     label,
     electivesPlanned,
-    toPlan,
     risk,
-    seed,
-    gateH,
-    gateNeed,
     tccOpen,
     passedSet,
     simulate,
@@ -133,7 +127,6 @@ const {
 } = await import("../assets/js/script.js");
 
 const {
-    formatSlotLabel,
     getDefaultCourseSlots,
     calcGraduationImpact,
     calcCourseDecisionScore,
@@ -147,7 +140,6 @@ const {
     deleteEnrollWeek,
     ELECTIVES_SEM,
     populateDefaultSemesterOffers,
-    findMaxCoursesSchedule,
     applyEnrollment,
     ENROLL_STATE
 } = await import("../assets/js/enrollment-core.js");

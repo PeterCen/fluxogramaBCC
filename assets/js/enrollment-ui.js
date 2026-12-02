@@ -205,7 +205,7 @@ export function renderEnrollmentResults() {
                 ? slots.map(s => `<span class="tag b" style="font-size:11px">${esc(formatSlotLabel(s))}</span>`).join(" ")
                 : "<span class='note'>Nenhum slot</span>";
 
-            let decisionBadgeHtml = "";
+            let decisionBadgeHtml;
             if (isPassed) {
                 decisionBadgeHtml = `<span class="tag g">✓ Já Concluída</span>`;
             } else if (!isEligible) {
@@ -220,7 +220,7 @@ export function renderEnrollmentResults() {
                 decisionBadgeHtml = `<span class="tag b">Disponível</span>`;
             }
 
-            let analysisHtml = "";
+            let analysisHtml;
             if (isPassed) {
                 analysisHtml = `<span class="note">Disciplina concluída com aprovação no histórico escolar (dispensada).</span>`;
             } else if (!isEligible) {

@@ -23,11 +23,12 @@ Depois abra o endereço exibido no terminal.
 
 ## Como testar
 
-Requer **Node.js 20.19 ou mais recente**. Não é preciso `npm install`.
+Requer **Node.js 20.19 ou mais recente**. O site e os testes não precisam de `npm install`; ele só é necessário para o lint.
 
 ```bash
 node tests/security-check.mjs          # segurança, acessibilidade e cache-busting
 node --test tests/core-logic.test.mjs  # lógica de domínio e ações
+npm install && npm run lint            # lint (ESLint)
 ```
 
 Os mesmos testes rodam no GitHub Actions em cada push e pull request. Para rodá-los antes de cada
@@ -49,6 +50,7 @@ Cuidados no código:
 - A interface não altera o estado `S` diretamente: use as ações de `assets/js/actions.js`.
 - Novos componentes devem funcionar pelo teclado (padrão WAI-ARIA).
 - Linhas de JavaScript com no máximo 300 caracteres.
+- O código passa no lint (`npm run lint`).
 - Depois de alterar `assets/css/styles.css`, rode `node scripts/cache_bust.mjs`.
 
 ## Convenções

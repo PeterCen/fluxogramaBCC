@@ -414,7 +414,7 @@ export function analyzeConflicts(candidates, slotsMap = {}) {
 
             losers.forEach(loser => {
                 const diffPts = winner.score - loser.score;
-                let reason = "";
+                let reason;
 
                 if (winner.deltaTerms > loser.deltaTerms) {
                     reason = `${winner.id} evita atraso de +${winner.deltaTerms} sem. na formatura, enquanto ${loser.id} não impacta o prazo.`;
@@ -455,7 +455,7 @@ export function buildOptimalSchedule(candidateCourses = null, slotsMap = {}, max
     const passed = passedSet();
     const offersSlots = getAllOfferedCoursesFromOffers(S.enrollOffers);
 
-    let courseIds = [];
+    let courseIds;
     const isCustomCandidates = candidateCourses && Array.isArray(candidateCourses) && candidateCourses.length > 0;
     if (isCustomCandidates) {
         courseIds = [...new Set(candidateCourses)];
@@ -525,7 +525,7 @@ export function buildOptimalSchedule(candidateCourses = null, slotsMap = {}, max
                 }
             }
 
-            let deferReason = "";
+            let deferReason;
             if (conflictingWithRec.length > 1) {
                 deferReason = `Otimização 1 vs ${conflictingWithRec.length}: sua exclusão viabilizou alocar ${conflictingWithRec.length} matérias recomendadas (${conflictingWithRec.join(", ")}), aumentando a quantidade total cursada`;
             } else if (conflictingWithRec.length === 1) {

@@ -1,7 +1,12 @@
 #!/bin/sh
-# Roda os mesmos testes do CI (.github/workflows/security.yml).
+# Roda as mesmas verificações do CI (.github/workflows/security.yml).
 # Ativação: git config core.hooksPath .githooks
 set -e
 cd "$(git rev-parse --show-toplevel)"
+if [ -d node_modules ]; then
+    npx --no-install eslint .
+else
+    echo "Aviso: lint ignorado (rode 'npm install' para habilitá-lo; o CI sempre roda o lint)." >&2
+fi
 node tests/security-check.mjs
 node --test tests/core-logic.test.mjs

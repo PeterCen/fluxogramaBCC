@@ -7,6 +7,8 @@ Detalhes técnicos do Fluxograma. Para rodar e contribuir, veja o [README](../RE
 Aplicação estática em HTML, CSS e ES Modules, sem dependências nem etapa de build. Os cursos são
 arquivos JSON carregados com `fetch`, e o progresso fica no `localStorage` do navegador.
 
+O `package.json` existe só para as ferramentas de desenvolvimento (ESLint); o site não importa nenhum pacote.
+
 ## Fluxo do estado
 
 1. Um evento da interface chama uma ou mais **ações** (`assets/js/actions.js`, ou
