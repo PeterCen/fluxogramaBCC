@@ -79,11 +79,7 @@ export function renderTasksList(plan, today) {
 
         return (
             `<tr data-id="${esc(t.id)}" class="${esc(rowCls)}">` +
-            `<td style="text-align:center">` +
-            `<select class="tag-status status-${esc(st)}" data-act="set-status" title="Alterar status da avaliação">` +
-            `<option value="pendente"${st === "pendente" ? " selected" : ""}>⏳ A Fazer</option>` +
-            `<option value="avaliando"${st === "avaliando" ? " selected" : ""}>🔍 Avaliando</option>` +
-            `<option value="avaliada"${st === "avaliada" ? " selected" : ""}>✅ Avaliada</option>` +
+            
             `</select>` +
             `</td>` +
             `<td>` +
@@ -119,6 +115,15 @@ export function renderTasksList(plan, today) {
             `<div class="tr-eff-cell">` +
             `<input type="number" min="0.5" step="0.5" class="tr-in-eff" data-act="set-eff" value="${esc(t.eff)}"> h` +
             `</div>` +
+            
+            // campo status
+            `<td style="text-align:center">` +
+            `<select class="tag-status status-${esc(st)}" data-act="set-status" title="Alterar status da avaliação">` +
+            `<option value="pendente"${st === "pendente" ? " selected" : ""}>⏳ A Fazer</option>` +
+            `<option value="avaliando"${st === "avaliando" ? " selected" : ""}>🔍 Avaliando</option>` +
+            `<option value="avaliada"${st === "avaliada" ? " selected" : ""}>✅ Avaliada</option>` +
+            
+            //campo de ação
             `</td>` +
             `<td style="text-align:center"><button class="x" data-act="rm" title="Excluir avaliação">✕</button></td>` +
             `</tr>`
