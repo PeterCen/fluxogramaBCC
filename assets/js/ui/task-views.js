@@ -79,7 +79,6 @@ export function renderTasksList(plan, today) {
 
         return (
             `<tr data-id="${esc(t.id)}" class="${esc(rowCls)}">` +
-            
             `</select>` +
             `</td>` +
             `<td>` +
@@ -97,10 +96,19 @@ export function renderTasksList(plan, today) {
             `<div class="tr-due-cell"><span>${esc(dfmt(t.due))}</span>${dueBadge}</div>` +
             `${startPlan ? `<div class="note">Ideal começar: ${esc(startPlan)}</div>` : ""}` +
             `</td>` +
+
             `<td>` +
             `<span class="tag ${esc(cl)}" style="padding:2px 8px;border-radius:6px;font-weight:600">${esc(lb)} · ${esc(Math.round(pr))}</span>` +
             `<div class="note">${esc(fmt(t.pts))} pts (${esc(weightPct)}% da matéria)</div>` +
             `</td>` +
+
+            //coluna de Esforço
+            `<td>` +
+            `<div class="tr-eff-cell">` +
+            `<input type="number" min="0.5" step="0.5" class="tr-in-eff" data-act="set-eff" value="${esc(t.eff)}"> h` +
+            `</div>` +
+            `</td>` +
+
             `<td>` +
             `<div class="tr-grade-edit">` +
             `<input type="number" min="0" max="10" step="0.1" class="tr-in-got" data-act="set-got" ` +
@@ -111,20 +119,18 @@ export function renderTasksList(plan, today) {
             `${st === "avaliando" ? `<div class="note" style="color:#f59e0b">⏳ Aguardando nota</div>` : ""}` +
             `${st === "avaliada" && t.got != null ? `<div class="note" style="color:var(--ok)">✓ Nota lançada</div>` : ""}` +
             `</td>` +
-            `<td>` +
-            `<div class="tr-eff-cell">` +
-            `<input type="number" min="0.5" step="0.5" class="tr-in-eff" data-act="set-eff" value="${esc(t.eff)}"> h` +
-            `</div>` +
             
-            // campo status
+            
+            
+            // coluna de Status
             `<td style="text-align:center">` +
             `<select class="tag-status status-${esc(st)}" data-act="set-status" title="Alterar status da avaliação">` +
             `<option value="pendente"${st === "pendente" ? " selected" : ""}>⏳ A Fazer</option>` +
             `<option value="avaliando"${st === "avaliando" ? " selected" : ""}>🔍 Avaliando</option>` +
             `<option value="avaliada"${st === "avaliada" ? " selected" : ""}>✅ Avaliada</option>` +
+            `</td>` +
             
             //campo de ação
-            `</td>` +
             `<td style="text-align:center"><button class="x" data-act="rm" title="Excluir avaliação">✕</button></td>` +
             `</tr>`
         );
