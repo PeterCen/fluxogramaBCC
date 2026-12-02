@@ -1119,3 +1119,31 @@ test("Leitor de PPC chama o pdf.js sem eval (mitigação da CVE-2024-4367)", asy
     assert.equal(recebido.data, buffer, "o conteúdo do PDF continua sendo repassado");
     assert.equal(linhas.length, 1);
 });
+
+test("Impacto na formatura usa o planejador e respeita o semestre inicial (#64)", () => {
+    const impacto = (id, half, opcoes) => {
+        resetState({ passed: [], startHalf: half, respectParity: true });
+        return calcGraduationImpact(id, passedSet(), opcoes);
+    };
+
+    // ALP1 (1º semestre, ímpar) só é ofertada no primeiro período quando o início é no 1º semestre
+    const noPrimeiro = impacto("ALP1", 1);
+    const noSegundo = impacto("ALP1", 2);
+    assert.equal(noPrimeiro.deltaTerms, 2, "adiar ALP1 atrasa a formatura quando ela é ofertada agora");
+    assert.equal(noPrimeiro.deferredTerms - noPrimeiro.normalTerms, noPrimeiro.deltaTerms);
+    assert.equal(noSegundo.deltaTerms, 0, "adiar ALP1 não muda nada quando ela nem é ofertada agora");
+
+    // Sem respeitar a paridade, o semestre inicial não influencia o resultado
+    assert.deepEqual(impacto("ALP1", 1, { respectParity: false }), impacto("ALP1", 2, { respectParity: false }));
+
+    // O cenário sem adiamento é o mesmo da previsão de conclusão (planner.js)
+    for (const half of [1, 2]) {
+        resetState({ passed: [], startHalf: half, respectParity: true });
+        assert.equal(calcGraduationImpact("ALP1", passedSet()).normalTerms, simulate(0, 0).n,
+            `início no ${half}º semestre`);
+    }
+
+    // Matéria que não está no plano (já aprovada) não tem impacto
+    resetState({ passed: ["ALP1"] });
+    assert.equal(calcGraduationImpact("ALP1", passedSet()).deltaTerms, 0);
+});

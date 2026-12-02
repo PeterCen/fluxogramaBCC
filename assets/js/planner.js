@@ -135,15 +135,23 @@ export const seed = () => {
  *   1 = reprova matérias com risco >= 50%;
  *   2 = sorteia aprovação pelo risco individual usando `rng()`.
  * @param {Object} rm Mapa de risco das matérias em curso.
+ * @param {Object} [opts] Ajustes opcionais, usados para simular cenários hipotéticos:
+ *   `passed` (Set) parte destas aprovadas e ignora as matérias em curso;
+ *   `maxLoad` e `respectParity` substituem os valores de `S`;
+ *   `deferId` impede que essa matéria seja cursada no primeiro semestre.
  */
-export function simulate(fail, mode = 0, rm = riskMap()) {
-    const passed = passedSet();
-    (S.current || []).forEach(r => {
-        const p = rm[r.id] ?? 0;
-        if (mode === 0 || (mode === 1 && p < 0.5) || (mode === 2 && rng() >= p)) {
-            passed.add(r.id);
-        }
-    });
+export function simulate(fail, mode = 0, rm = riskMap(), opts = {}) {
+    const maxLoad = opts.maxLoad || S.maxLoad;
+    const respectParity = opts.respectParity !== undefined ? opts.respectParity : S.respectParity;
+    const passed = opts.passed ? new Set(opts.passed) : passedSet();
+    if (!opts.passed) {
+        (S.current || []).forEach(r => {
+            const p = rm[r.id] ?? 0;
+            if (mode === 0 || (mode === 1 && p < 0.5) || (mode === 2 && rng() >= p)) {
+                passed.add(r.id);
+            }
+        });
+    }
 
     const pending = new Set(toPlan(passed));
     const terms = [];
@@ -157,17 +165,18 @@ export function simulate(fail, mode = 0, rm = riskMap()) {
         const par = half(k);
         const candidates = [...pending].filter(id => {
             const c = C[id];
+            if (k === 0 && id === opts.deferId) return false;
             if (!c.pre.every(p => passed.has(p))) return false;
             if (c.kind === "tcc" && !tccOpen(passed)) return false;
             if (c.kind === "es" && estMinH > 0 && done < estMinH) return false;
-            if (S.respectParity && (c.kind === "ob" || c.kind === "tcc" || c.kind === "es")) {
+            if (respectParity && (c.kind === "ob" || c.kind === "tcc" || c.kind === "es")) {
                 const expectedPar = (c.sem % 2) ? 1 : 2;
                 if (expectedPar !== par) return false;
             }
             return true;
         }).sort((a, b) => depth[b] - depth[a] || C[a].sem - C[b].sem);
 
-        const take = candidates.slice(0, S.maxLoad);
+        const take = candidates.slice(0, maxLoad);
         const got = [];
         take.forEach(id => {
             if (fail > 0 && rng() < fail) return;
