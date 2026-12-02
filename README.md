@@ -71,6 +71,7 @@ Cuidados no código:
 ## Documentação
 
 - [Arquitetura](docs/ARCHITECTURE.md): módulos, fluxo do estado, algoritmos e premissas.
+- [Fórmulas e auditoria](docs/FORMULAS.md): origem de cada cálculo (PPC ou escolha do app) e divergências conhecidas.
 - [Adicionar um novo PPC](docs/NOVO-CURSO.md)
 - [Scripts de extração](scripts/README.md)
 - [PPCs e matriz de equivalência](docs/ppc/)

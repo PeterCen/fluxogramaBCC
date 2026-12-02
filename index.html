@@ -174,7 +174,7 @@
                 <th title="Aulas já dadas / total previsto no semestre">Aulas (cumpr. / prev.) <span class="q">?</span></th>
                 <th title="Estimativa combinando faltas e nota. Não é uma previsão exata.">Risco de reprovar <span class="q">?</span></th>
                 <th title="Auto: o sistema decide (Alta quando há risco, mas ainda dá para reverter). Ou escolha manualmente.">Prioridade <span class="q">?</span></th>
-                <th title="Consumindo: em andamento · Revisando: só falta revisar/NAF · Finalizada: matéria concluída">Fase <span class="q">?</span></th>
+                <th title="Consumindo: em andamento · Revisando: só falta revisar/IFA · Finalizada: matéria concluída">Fase <span class="q">?</span></th>
                 <th></th>
               </tr>
             </thead>
@@ -769,7 +769,7 @@
               <li><b>Vínculo Automático com Avaliações (🔗 / 🔓):</b> quando uma matéria possui provas ou trabalhos cadastrados na aba <b>📝 Prazos</b>, os campos <b>Nota atual</b> e <b>Pontos a receber</b> ficam vinculados automaticamente (<span style="color:#93c5fd">🔗 azul</span>). Para editar a nota manualmente, clique no ícone <b>🔗</b> para desvincular (<b>🔓</b>); clique novamente quando quiser reativar o cálculo automático.</li>
               <li><b>Controle de Faltas e Frequência:</b> preencha suas <b>Faltas</b>, <b>Aulas cumpridas</b> (já dadas até hoje) e <b>Aulas previstas</b> (total do semestre, padrão 19 semanas). O sistema calcula sua frequência (%) e mostra quantas aulas de <b>folga</b> você ainda tem antes de estourar o limite de 25% de faltas (mínimo de 75% de presença do IFSP).</li>
               <li><b>Risco de Reprovar e Prioridade:</b> combina a chance de estourar em faltas com a dificuldade de atingir nota 6,0 nos pontos restantes, indicando o que <i>pesa mais: faltas ou nota</i>. A prioridade <b>Auto</b> marca como <b>Alta</b> matérias com risco entre 15% e 75% (onde seu estudo faz diferença real) e <b>Baixa</b> quando já está garantida ou crítica.</li>
-              <li><b>Fase da Matéria:</b> <b>Consumindo</b> (aulas normais em andamento), <b>Revisando</b> (reta final / preparação para exame/NAF) e <b>Finalizada</b> (já passou na matéria neste semestre — ela passa a contar imediatamente como aprovada no fluxograma e na previsão de formatura!).</li>
+              <li><b>Fase da Matéria:</b> <b>Consumindo</b> (aulas normais em andamento), <b>Revisando</b> (reta final / preparação para exame/IFA) e <b>Finalizada</b> (já passou na matéria neste semestre — ela passa a contar imediatamente como aprovada no fluxograma e na previsão de formatura!).</li>
             </ul>
           </article>
 
@@ -853,14 +853,14 @@
           <li><b>Eletivas e Optativas:</b> são exigidas 2 disciplinas eletivas (126,6h em BCC; 66,6h em Pedagogia). Use <b>★</b> para fixar suas preferidas; as restantes são escolhidas automaticamente. Optativas (Libras em BCC, Sist. Microcontrolados) não entram no cômputo obrigatório.</li>
           <li id="helpTccAnt" style="display:none"><b>Regra específica — Grade Antiga BCC (PPC 2018):</b> o PPC 2018 não fixa percentual para o TCC (100h = TCC 1 + TCC 2 de 50h): ele é liberado quando restam no máximo 2× o limite de disciplinas por semestre (obrigatórias + eletivas). Atividades complementares: 80h. Pré-requisitos "FP1 ou FP2 ou FP3" de Projeto Integrado I foram simplificados para FP1.</li>
           <li><b>Regras de TCC (BCC PPC 2022) e Estágio (Pedagogia PPC 2023):</b> em BCC (grade nova), o TCC 1 (30h) exige <b>75% da carga concluída</b> (configurável entre carga total do curso ou apenas obrigatórias) e o TCC 2 (30h) exige aprovação no TCC 1. Em Pedagogia, os 4 Estágios Supervisionados (400h nos semestres 5 a 8) exigem <b>35% da carga horária mínima (1.120,1h)</b> cumprida em disciplinas obrigatórias/estágios.</li>
-          <li><b>Fórmula do Risco de Reprovação (Faltas + Nota + NAF):</b>
+          <li><b>Fórmula do Risco de Reprovação (Faltas + Nota + IFA):</b>
             <div><b>Risco por faltas (<var>p<sub>F</sub></var>):</b> compara a folga até o limite de 25% com a projeção de 60% do seu ritmo atual de faltas nas aulas restantes, usando uma curva sigmoide.</div>
             <div><b>Risco por nota (<var>p<sub>N</sub></var>):</b> compara a proporção de pontos que você precisa tirar com o seu aproveitamento esperado:</div>
             <span class="formula">
               <var>r</var> =
               <span class="frac"><span>6 − nota</span><span>pontos restantes</span></span>
             </span>
-            <div>Se a nota máxima possível for pelo menos 4,0, a chance de fazer a <b>NAF (Avaliação Final)</b> reduz <var>p<sub>N</sub></var> em 25%:</div>
+            <div>Pelo PPC, quem fecha o semestre com nota entre 4,0 e 5,9 e ao menos 75% de frequência faz o <b>IFA (Instrumento Final de Avaliação)</b> e é aprovado com 6,0 nele. Por isso, se a nota máxima possível for pelo menos 4,0, o app reduz <var>p<sub>N</sub></var> em 25% (um ajuste do app, não uma regra do PPC):</div>
             <span class="formula">
               nota + pontos restantes ≥ 4,0 &nbsp;⇒&nbsp; <var>p<sub>N</sub></var> × 0,75
             </span>
