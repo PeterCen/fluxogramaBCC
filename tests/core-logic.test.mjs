@@ -1092,3 +1092,30 @@ test("Desenhar a tela não altera S; commit() ajusta os valores derivados (#58)"
     assert.deepEqual(getState().enrollOffers[1], { "0-1": "COEX" }, "oferta já concluída é retirada");
     assert.deepEqual(getState().enrollOffers[2], {});
 });
+
+test("Leitor de PPC chama o pdf.js sem eval (mitigação da CVE-2024-4367)", async () => {
+    const { extractLines, PDFJS_OPCOES } = await import("../tools/readPDF.js");
+    let recebido = null;
+    const pdfjsLib = {
+        getDocument(params) {
+            recebido = params;
+            return {
+                promise: Promise.resolve({
+                    numPages: 1,
+                    getPage: async () => ({
+                        getTextContent: async () => ({
+                            items: [{ str: "ALP1", transform: [1, 0, 0, 1, 10, 100], width: 20, height: 10 }]
+                        })
+                    })
+                })
+            };
+        }
+    };
+    const buffer = new ArrayBuffer(8);
+    const linhas = await extractLines(pdfjsLib, buffer);
+
+    assert.equal(PDFJS_OPCOES.isEvalSupported, false);
+    assert.equal(recebido.isEvalSupported, false, "getDocument deve receber isEvalSupported: false");
+    assert.equal(recebido.data, buffer, "o conteúdo do PDF continua sendo repassado");
+    assert.equal(linhas.length, 1);
+});

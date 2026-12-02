@@ -63,9 +63,15 @@ function paraCelulas(items) {
   return cells;
 }
 
+/**
+ * Opções do pdf.js. `isEvalSupported: false` é a mitigação da CVE-2024-4367 (um PDF malicioso
+ * executava código via fontes) para as versões anteriores à 4.2.67.
+ */
+export const PDFJS_OPCOES = { isEvalSupported: false };
+
 /** Lê o PDF com o pdf.js e devolve as linhas de todas as páginas. */
 export async function extractLines(pdfjsLib, arrayBuffer) {
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const pdf = await pdfjsLib.getDocument({ ...PDFJS_OPCOES, data: arrayBuffer }).promise;
   const linhas = [];
   let totalItens = 0;
   for (let p = 1; p <= pdf.numPages; p++) {
