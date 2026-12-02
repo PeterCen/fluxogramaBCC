@@ -7,7 +7,7 @@ Detalhes técnicos do Fluxograma. Para rodar e contribuir, veja o [README](../RE
 Aplicação estática em HTML, CSS e ES Modules, sem dependências nem etapa de build. Os cursos são
 arquivos JSON carregados com `fetch`, e o progresso fica no `localStorage` do navegador.
 
-O `package.json` existe só para as ferramentas de desenvolvimento (ESLint); o site não importa nenhum pacote.
+O `package.json` existe só para as ferramentas de desenvolvimento (ESLint e Playwright); o site não importa nenhum pacote.
 
 ## Fluxo do estado
 
@@ -116,6 +116,8 @@ Regras para mudanças:
 - `.mailmap` — unifica os nomes de autores no `git log`.
 
 ## Segurança, acessibilidade e testes
+
+Há três camadas: testes de lógica e segurança em Node (DOM simulado), lint e testes em navegador real em `tests/e2e/` (Playwright, que também reprovam qualquer erro de console ou 404).
 
 Para garantir qualidade, acessibilidade e impedir regressões ou vulnerabilidades de Cross-Site Scripting (XSS), o projeto conta com defesa em profundidade e testes automatizados:
 

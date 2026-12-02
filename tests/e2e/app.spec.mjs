@@ -1,0 +1,136 @@
+import fs from "node:fs";
+import { test, expect, abrir, irParaAba } from "./fixtures.mjs";
+
+const manifesto = JSON.parse(fs.readFileSync("assets/data/courses/index.json", "utf8"));
+const cursos = manifesto.courses.map(c => ({
+    id: c.id,
+    ...JSON.parse(fs.readFileSync(`assets/data/courses/${c.file}`, "utf8"))
+}));
+
+const card = (page, id) => page.locator(`.card[data-id="${id}"]`);
+
+for (const curso of cursos) {
+    test(`carrega o curso ${curso.id} com todas as disciplinas`, async ({ page }) => {
+        await abrir(page, curso.id);
+        await expect(page).toHaveTitle(new RegExp(curso.shortTitle.replace(/[()]/g, "\\$&")));
+        await expect(page.locator("#curSw")).toHaveValue(curso.id);
+        await expect(page.locator(".card")).toHaveCount(curso.raw.length);
+        await expect(page.locator("#kpis .kpi").first()).toBeVisible();
+    });
+}
+
+test("o seletor lista os cursos do catálogo e troca de curso sem recarregar", async ({ page }) => {
+    await abrir(page);
+    await expect(page.locator("#curSw option")).toHaveCount(cursos.length);
+
+    const outro = cursos.find(c => c.id === "pedagogia");
+    await page.locator("#curSw").selectOption("pedagogia");
+    await expect(page.locator(".card")).toHaveCount(outro.raw.length);
+});
+
+test("aprovar uma disciplina aprova os pré-requisitos e persiste ao recarregar", async ({ page }) => {
+    await abrir(page);
+    await card(page, "ALP2").click();
+    await expect(card(page, "ALP2")).toHaveClass(/passed/);
+    await expect(card(page, "ALP1")).toHaveClass(/passed/);
+
+    await page.reload();
+    await expect(card(page, "ALP2")).toHaveClass(/passed/);
+
+    // Desmarcar um pré-requisito desmarca as disciplinas que dependem dele
+    await card(page, "ALP1").click();
+    await expect(card(page, "ALP1")).not.toHaveClass(/passed/);
+    await expect(card(page, "ALP2")).not.toHaveClass(/passed/);
+});
+
+test("cadastra uma matéria em curso e uma atividade, e mantém ao recarregar", async ({ page }) => {
+    await abrir(page);
+    await irParaAba(page, "t-cur");
+    await page.locator("#btnToggleCurForm").click();
+    await page.locator("#curSel").selectOption("ALP1");
+    await page.locator("#curAdd").click();
+    await expect(page.locator('#curBody tr[data-id="ALP1"]')).toBeVisible();
+
+    await irParaAba(page, "t-tr");
+    await page.locator("#btnToggleForm").click();
+    await page.locator("#trSubj").selectOption("ALP1");
+    await page.locator("#trTitle").fill("Prova 1");
+    await page.locator("#trDue").fill("2026-12-20");
+    await page.locator("#trPts").fill("4");
+    await page.locator("#trAdd").click();
+    await expect(page.locator("#trListBody")).toContainText("Prova 1");
+
+    await page.reload();
+    await irParaAba(page, "t-tr");
+    await expect(page.locator("#trListBody")).toContainText("Prova 1");
+});
+
+test("a inscrição recomenda a matéria e aplica em Cursando agora e em Horários", async ({ page }) => {
+    await abrir(page);
+    await irParaAba(page, "t-enroll");
+    await page.locator('.enroll-slot-select[data-week-id="1"][data-slot="0-0"]').selectOption("ALP1");
+    await page.locator("#btnRunAnalysis").click();
+    await expect(page.locator("#enrollResultsSection")).toBeVisible();
+
+    // O botão pede confirmação com dois cliques
+    await page.locator("#btnApplyEnroll").click();
+    await page.locator("#btnApplyEnroll").click();
+
+    await irParaAba(page, "t-cur");
+    await expect(page.locator('#curBody tr[data-id="ALP1"]')).toBeVisible();
+    await irParaAba(page, "t-hor");
+    await expect(page.locator('#horBody select[data-c="0-0"]')).toHaveValue("ALP1");
+});
+
+test("salva o progresso em JSON, limpa e carrega de volta", async ({ page }, testInfo) => {
+    await abrir(page);
+    await card(page, "ALP1").click();
+    await expect(card(page, "ALP1")).toHaveClass(/passed/);
+
+    await irParaAba(page, "t-cfg");
+    const download = page.waitForEvent("download");
+    await page.locator("#btnSave").click();
+    const arquivo = testInfo.outputPath("backup.json");
+    await (await download).saveAs(arquivo);
+    const salvo = JSON.parse(fs.readFileSync(arquivo, "utf8"));
+    expect(salvo.curriculo).toBe("nova");
+    expect(salvo.passed).toContain("ALP1");
+
+    await page.locator("#btnClear").click();
+    await page.locator("#btnClear").click();
+    await expect(card(page, "ALP1")).not.toHaveClass(/passed/);
+
+    await page.locator("#fileIn").setInputFiles(arquivo);
+    await expect(card(page, "ALP1")).toHaveClass(/passed/);
+});
+
+test("carregar um backup de outro curso troca o curso do app", async ({ page }) => {
+    await abrir(page);
+    const pedagogia = cursos.find(c => c.id === "pedagogia");
+    const backup = { curriculo: "pedagogia", passed: [pedagogia.raw[0][0]] };
+
+    await irParaAba(page, "t-cfg");
+    await page.locator("#fileIn").setInputFiles({
+        name: "pedagogia.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(backup))
+    });
+    await expect(page.locator("#curSw")).toHaveValue("pedagogia");
+    await expect(page.locator(".card")).toHaveCount(pedagogia.raw.length);
+    await expect(card(page, pedagogia.raw[0][0])).toHaveClass(/passed/);
+});
+
+test("rejeita um arquivo JSON que não é um backup", async ({ page }) => {
+    await abrir(page);
+    await irParaAba(page, "t-cfg");
+    const mensagem = new Promise(resolve => page.once("dialog", async dialog => {
+        resolve(dialog.message());
+        await dialog.accept();
+    }));
+    await page.locator("#fileIn").setInputFiles({
+        name: "qualquer.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ foo: 1 }))
+    });
+    expect(await mensagem).toContain("Não foi possível carregar o arquivo JSON");
+});

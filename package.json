@@ -8,11 +8,14 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "test": "node tests/security-check.mjs && node --test tests/core-logic.test.mjs"
+    "test": "node tests/security-check.mjs && node --test tests/core-logic.test.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "eslint": "^10.16.0",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "serve": "^14.2.8"
   }
 }

@@ -31,6 +31,15 @@ node --test tests/core-logic.test.mjs  # lógica de domínio e ações
 npm install && npm run lint            # lint (ESLint)
 ```
 
+Testes em navegador real (Playwright), que carregam cada curso, aprovam disciplinas, cadastram atividades,
+aplicam a inscrição e salvam e carregam o JSON. Falham se houver erro no console:
+
+```bash
+npm install
+npx playwright install chromium   # uma vez só
+npm run test:e2e
+```
+
 Os mesmos testes rodam no GitHub Actions em cada push e pull request. Para rodá-los antes de cada
 commit, ative o hook:
 
@@ -50,7 +59,7 @@ Cuidados no código:
 - A interface não altera o estado `S` diretamente: use as ações de `assets/js/actions.js`.
 - Novos componentes devem funcionar pelo teclado (padrão WAI-ARIA).
 - Linhas de JavaScript com no máximo 300 caracteres.
-- O código passa no lint (`npm run lint`).
+- O código passa no lint (`npm run lint`), e mudanças na interface têm de passar nos testes em navegador (`npm run test:e2e`).
 - Depois de alterar `assets/css/styles.css`, rode `node scripts/cache_bust.mjs`.
 
 ## Convenções
