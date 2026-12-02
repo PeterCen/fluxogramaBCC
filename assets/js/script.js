@@ -5,7 +5,7 @@
  * - courses.js    : Carregamento e validação dos JSONs de cursos (assets/data/courses/*.json)
  * - state.js      : Grafo curricular, estado global (S), escape HTML (esc), sanitização e persistência
  * - actions.js    : Ações que alteram o estado S e commit() (salvar e redesenhar)
- * - risk.js       : Cálculo de risco (faltas + nota + NAF), prioridade, sincronização de notas e Anexo III
+ * - risk.js       : Cálculo de risco (faltas + nota + IFA), prioridade, sincronização de notas e Anexo III
  * - planner.js    : Planejador guloso por caminho crítico e simulação Monte Carlo (1000 rodadas)
  * - calendar.js   : Importância, urgência, prioridade e planejador diário de estudo no calendário
  * - ui.js         : Abas WAI-ARIA, renderização do fluxograma/fallback, tabelas e eventos da interface

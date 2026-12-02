@@ -2,7 +2,7 @@
  * Módulo de Cálculo de Risco, Prioridade, Sincronização de Notas e Atividades Complementares (risk.js)
  *
  * Responsabilidades:
- * - Calcular o risco de reprovação por matéria (risk, riskMap) combinando faltas (pF) e nota/NAF (pN).
+ * - Calcular o risco de reprovação por matéria (risk, riskMap) combinando faltas (pF) e nota/IFA (pN).
  * - Determinar a prioridade sugerida de estudo por matéria (effPrio) e ordenar a lista (sortCur).
  * - Sincronizar automaticamente a nota atual e os pontos a receber a partir das avaliações (syncSubjectGrades).
  * - Contabilizar as horas de Atividades Complementares / Anexo III (acCalc, acTotal, acH).
@@ -18,7 +18,7 @@ export const sig = x => 1 / (1 + Math.exp(-x));
  *
  * - Faltas (pF): limite de 25% das aulas previstas, projetando 60% do ritmo atual nas aulas restantes.
  * - Nota (pN): compara a proporção de pontos necessária para atingir média 6.0 com a expectativa S.expect.
- *   Se a nota máxima possível (nota + pts) for >= 4.0, a elegibilidade à NAF reduz pN em 25%.
+ *   Se a nota máxima possível (nota + pts) for >= 4.0, a elegibilidade à IFA reduz pN em 25%.
  * - Risco combinado (p): 1 - (1 - pF) * (1 - pN).
  */
 export function risk(r) {

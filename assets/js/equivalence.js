@@ -10,6 +10,7 @@
  * - Fornecer migração/simulação de aprovações entre PPCs via migratePassedDisciplines().
  * - Renderizar a tabela e os KPIs de equivalência com segurança anti-XSS e WAI-ARIA.
  */
+/* global process */
 
 import { esc, S, KEY, switchCourse, persist } from "./state.js";
 import { passedSet } from "./planner.js";

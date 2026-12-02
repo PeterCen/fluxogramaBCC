@@ -44,7 +44,7 @@ export function initIOEvents() {
             try {
                 j = JSON.parse(text);
             } catch (parseErr) {
-                throw new Error("Sintaxe JSON corrompida ou inválida: " + parseErr.message);
+                throw new Error("Sintaxe JSON corrompida ou inválida: " + parseErr.message, { cause: parseErr });
             }
             const validation = validateStateSchema(j);
             if (!validation.valid) {

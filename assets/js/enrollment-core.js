@@ -21,7 +21,7 @@ import {
     desc,
     hasCourse
 } from "./state.js";
-import { passedSet } from "./planner.js";
+import { passedSet, simulate } from "./planner.js";
 
 /**
  * Estado reativo da interface de tomada de decisão de inscrição.
@@ -196,57 +196,17 @@ export function getCourseSlots(courseId) {
 }
 
 /**
- * Simula determinística de conclusão do curso com ou sem adiamento de uma disciplina.
+ * Mede quantos semestres a conclusão do curso atrasa se a matéria for adiada no próximo semestre.
+ * Usa o mesmo planejador da previsão de conclusão (`simulate`), então respeita o semestre inicial,
+ * a oferta par/ímpar, a liberação do TCC e dos estágios.
  */
 export function calcGraduationImpact(courseId, passed = passedSet(), options = {}) {
-    const maxLoad = options.maxLoad || S.maxLoad || 9;
-    const respectParity = options.respectParity !== undefined ? options.respectParity : S.respectParity;
+    const base = { passed, maxLoad: options.maxLoad, respectParity: options.respectParity };
+    // Sem plano possível (`Infinity`), o limite do planejador evita somar infinitos.
+    const terms = result => (Number.isFinite(result.n) ? result.n : 60);
 
-    function runSim(deferId = null) {
-        const pSet = new Set(passed);
-        const pending = new Set(
-            ORDER.filter(id => {
-                const c = C[id];
-                if (pSet.has(id)) return false;
-                return c.kind === "ob" || c.kind === "tcc" || c.kind === "es";
-            })
-        );
-
-        let k = 0;
-        while (pending.size > 0 && k < 40) {
-            const par = ((k % 2) === 0 ? 1 : 2);
-            const cands = [];
-
-            for (const cid of pending) {
-                if (k === 0 && cid === deferId) continue;
-                const c = C[cid];
-                if (!c.pre.every(p => pSet.has(p))) continue;
-                if (respectParity && (c.kind === "ob" || c.kind === "tcc" || c.kind === "es")) {
-                    const expectedPar = (c.sem % 2 !== 0) ? 1 : 2;
-                    if (expectedPar !== par) continue;
-                }
-                cands.push(cid);
-            }
-
-            cands.sort((a, b) => (depth[b] || 0) - (depth[a] || 0) || C[a].sem - C[b].sem);
-            const take = cands.slice(0, maxLoad);
-
-            if (take.length === 0 && pending.size > 0) {
-                k++;
-                continue;
-            }
-
-            take.forEach(cid => {
-                pending.delete(cid);
-                pSet.add(cid);
-            });
-            k++;
-        }
-        return k;
-    }
-
-    const normalTerms = runSim(null);
-    const deferredTerms = runSim(courseId);
+    const normalTerms = terms(simulate(0, 0, {}, base));
+    const deferredTerms = terms(simulate(0, 0, {}, { ...base, deferId: courseId }));
     const deltaTerms = Math.max(0, deferredTerms - normalTerms);
 
     return { deltaTerms, normalTerms, deferredTerms };
@@ -454,7 +414,7 @@ export function analyzeConflicts(candidates, slotsMap = {}) {
 
             losers.forEach(loser => {
                 const diffPts = winner.score - loser.score;
-                let reason = "";
+                let reason;
 
                 if (winner.deltaTerms > loser.deltaTerms) {
                     reason = `${winner.id} evita atraso de +${winner.deltaTerms} sem. na formatura, enquanto ${loser.id} não impacta o prazo.`;
@@ -495,7 +455,7 @@ export function buildOptimalSchedule(candidateCourses = null, slotsMap = {}, max
     const passed = passedSet();
     const offersSlots = getAllOfferedCoursesFromOffers(S.enrollOffers);
 
-    let courseIds = [];
+    let courseIds;
     const isCustomCandidates = candidateCourses && Array.isArray(candidateCourses) && candidateCourses.length > 0;
     if (isCustomCandidates) {
         courseIds = [...new Set(candidateCourses)];
@@ -565,7 +525,7 @@ export function buildOptimalSchedule(candidateCourses = null, slotsMap = {}, max
                 }
             }
 
-            let deferReason = "";
+            let deferReason;
             if (conflictingWithRec.length > 1) {
                 deferReason = `Otimização 1 vs ${conflictingWithRec.length}: sua exclusão viabilizou alocar ${conflictingWithRec.length} matérias recomendadas (${conflictingWithRec.join(", ")}), aumentando a quantidade total cursada`;
             } else if (conflictingWithRec.length === 1) {

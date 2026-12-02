@@ -58,7 +58,7 @@ export function renderCurrent() {
             : `<button type="button" class="cur-tasks-btn add" data-act="add-tasks" data-subj="${esc(r.id)}" ` +
             `title="Cadastrar provas e trabalhos para esta matéria">+ avaliar</button>`;
 
-        let notaColHtml = "";
+        let notaColHtml;
         const barW = Math.min(100, (Number(r.nota) || 0) * 10);
         if (isLinked) {
             const evalSpan = evaluatingCount
@@ -91,7 +91,7 @@ export function renderCurrent() {
 
         const maxPossivel = Math.round((r.nota + r.pts) * 10) / 10;
         const needToPass = Math.round((6 - r.nota) * 10) / 10;
-        let goalStatus = "";
+        let goalStatus;
         if (r.nota >= 6.0) {
             goalStatus = `<span style="color:var(--ok)">✓ Meta 6.0 atingida!</span>`;
         } else if (maxPossivel >= 6.0) {
@@ -116,7 +116,7 @@ export function renderCurrent() {
             : "folga: " + esc(k.folga) + " (limite " + esc(k.limit) + ")";
 
         const fin = faseKey === "Finalizada" ? getFinStatus(r) : null;
-        let riskCellHtml = "";
+        let riskCellHtml;
         let faseTagClass = TAGC[faseKey];
 
         if (fin) {
@@ -165,7 +165,6 @@ export function renderCurrent() {
     if (n) {
         const avgNota = fmt(cur.reduce((s, r) => s + r.nota, 0) / n);
         const avgFreq = fmt(cur.reduce((s, r) => s + risk(r).freq, 0) / n);
-        const sumRisk = fmt(cur.reduce((s, r) => s + risk(r).p, 0));
         $("curAvg").textContent = `Média das notas: ${avgNota} · Frequência média: ${avgFreq}%`;
     } else {
         $("curAvg").textContent = "";

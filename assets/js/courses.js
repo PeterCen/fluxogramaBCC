@@ -6,6 +6,7 @@
  * 2. Registre-o em `assets/data/courses/index.json`.
  * O aplicativo carregará automaticamente o novo curso no seletor do topo, com todas as abas e funcionalidades.
  */
+/* global process */
 
 export function validateCourseConfig(cfg) {
     if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) {

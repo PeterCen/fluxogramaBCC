@@ -93,8 +93,6 @@ const {
     C,
     ORDER,
     OBR,
-    OBR_H,
-    ELETIVAS,
     depth,
     anc,
     desc,
@@ -109,11 +107,7 @@ const {
     half,
     label,
     electivesPlanned,
-    toPlan,
     risk,
-    seed,
-    gateH,
-    gateNeed,
     tccOpen,
     passedSet,
     simulate,
@@ -133,7 +127,6 @@ const {
 } = await import("../assets/js/script.js");
 
 const {
-    formatSlotLabel,
     getDefaultCourseSlots,
     calcGraduationImpact,
     calcCourseDecisionScore,
@@ -147,7 +140,6 @@ const {
     deleteEnrollWeek,
     ELECTIVES_SEM,
     populateDefaultSemesterOffers,
-    findMaxCoursesSchedule,
     applyEnrollment,
     ENROLL_STATE
 } = await import("../assets/js/enrollment-core.js");
@@ -218,25 +210,25 @@ test("Cálculo de risco (risk): meta de nota atingida (>= 6) vs. impossível ati
     assert.equal(aprovadoNota.pN, 0.02);
     assert.ok(aprovadoNota.p < 0.05);
 
-    // Nota < 6 (mas >= 4) e pts = 0 => depende exclusivamente da NAF (pN = 1 * 0.75 = 0.75)
+    // Nota < 6 (mas >= 4) e pts = 0 => depende exclusivamente da IFA (pN = 1 * 0.75 = 0.75)
     const emNafSemPontos = risk({ id: "ALP1", nota: 5.5, pts: 0, prev: 76, cum: 76, falt: 0 });
     assert.equal(emNafSemPontos.pN, 0.75);
 
-    // Nota < 4 e pts = 0 => nem atinge mínimo de 4.0 para NAF => pN = 1 e risco total p = 1
+    // Nota < 4 e pts = 0 => nem atinge mínimo de 4.0 para IFA => pN = 1 e risco total p = 1
     const reprovadoNota = risk({ id: "ALP1", nota: 3.5, pts: 0, prev: 76, cum: 76, falt: 0 });
     assert.equal(reprovadoNota.pN, 1);
     assert.equal(reprovadoNota.p, 1);
 });
 
-test("Cálculo de risco (risk): redução de 25% pela NAF quando nota máxima possível >= 4 e sensibilidade a expect", () => {
+test("Cálculo de risco (risk): redução de 25% pela IFA quando nota máxima possível >= 4 e sensibilidade a expect", () => {
     resetState({ expect: 70 });
-    // Caso 1: nota = 2.0, pts = 2.5 => soma = 4.5 >= 4.0 (elegível à NAF, aplica * 0.75)
+    // Caso 1: nota = 2.0, pts = 2.5 => soma = 4.5 >= 4.0 (elegível à IFA, aplica * 0.75)
     // need = 4.0, need/pts = 1.6
-    // Caso 2: nota = 1.0, pts = 1.875 => soma = 2.875 < 4.0 (inelegível à NAF), mesmo need/pts = 5.0 / 3.125 = 1.6
+    // Caso 2: nota = 1.0, pts = 1.875 => soma = 2.875 < 4.0 (inelegível à IFA), mesmo need/pts = 5.0 / 3.125 = 1.6
     const comNaf = risk({ id: "ALP1", nota: 2.0, pts: 2.5, prev: 76, cum: 38, falt: 0 });
     const semNaf = risk({ id: "ALP1", nota: 0.8, pts: 3.0, prev: 76, cum: 38, falt: 0 }); // soma = 3.8 < 4, need/pts = 5.2/3 = 1.73
-    assert.ok(comNaf.pN <= 0.75, "Quando nota + pts >= 4, a NAF limita pN em no máximo 0.75");
-    assert.ok(semNaf.pN > 0.75, "Quando nota + pts < 4, não há desconto de NAF");
+    assert.ok(comNaf.pN <= 0.75, "Quando nota + pts >= 4, a IFA limita pN em no máximo 0.75");
+    assert.ok(semNaf.pN > 0.75, "Quando nota + pts < 4, não há desconto de IFA");
 
     // Aumentar a expectativa de aproveitamento do aluno reduz o risco por nota
     resetState({ expect: 40 });
@@ -1092,3 +1084,304 @@ test("Desenhar a tela não altera S; commit() ajusta os valores derivados (#58)"
     assert.deepEqual(getState().enrollOffers[1], { "0-1": "COEX" }, "oferta já concluída é retirada");
     assert.deepEqual(getState().enrollOffers[2], {});
 });
+
+test("Leitor de PPC chama o pdf.js sem eval (mitigação da CVE-2024-4367)", async () => {
+    const { extractLines, PDFJS_OPCOES } = await import("../tools/readPDF.js");
+    let recebido = null;
+    const pdfjsLib = {
+        getDocument(params) {
+            recebido = params;
+            return {
+                promise: Promise.resolve({
+                    numPages: 1,
+                    getPage: async () => ({
+                        getTextContent: async () => ({
+                            items: [{ str: "ALP1", transform: [1, 0, 0, 1, 10, 100], width: 20, height: 10 }]
+                        })
+                    })
+                })
+            };
+        }
+    };
+    const buffer = new ArrayBuffer(8);
+    const linhas = await extractLines(pdfjsLib, buffer);
+
+    assert.equal(PDFJS_OPCOES.isEvalSupported, false);
+    assert.equal(recebido.isEvalSupported, false, "getDocument deve receber isEvalSupported: false");
+    assert.equal(recebido.data, buffer, "o conteúdo do PDF continua sendo repassado");
+    assert.equal(linhas.length, 1);
+});
+
+test("Impacto na formatura usa o planejador e respeita o semestre inicial (#64)", () => {
+    const impacto = (id, half, opcoes) => {
+        resetState({ passed: [], startHalf: half, respectParity: true });
+        return calcGraduationImpact(id, passedSet(), opcoes);
+    };
+
+    // ALP1 (1º semestre, ímpar) só é ofertada no primeiro período quando o início é no 1º semestre
+    const noPrimeiro = impacto("ALP1", 1);
+    const noSegundo = impacto("ALP1", 2);
+    assert.equal(noPrimeiro.deltaTerms, 2, "adiar ALP1 atrasa a formatura quando ela é ofertada agora");
+    assert.equal(noPrimeiro.deferredTerms - noPrimeiro.normalTerms, noPrimeiro.deltaTerms);
+    assert.equal(noSegundo.deltaTerms, 0, "adiar ALP1 não muda nada quando ela nem é ofertada agora");
+
+    // Sem respeitar a paridade, o semestre inicial não influencia o resultado
+    assert.deepEqual(impacto("ALP1", 1, { respectParity: false }), impacto("ALP1", 2, { respectParity: false }));
+
+    // O cenário sem adiamento é o mesmo da previsão de conclusão (planner.js)
+    for (const half of [1, 2]) {
+        resetState({ passed: [], startHalf: half, respectParity: true });
+        assert.equal(calcGraduationImpact("ALP1", passedSet()).normalTerms, simulate(0, 0).n,
+            `início no ${half}º semestre`);
+    }
+
+    // Matéria que não está no plano (já aprovada) não tem impacto
+    resetState({ passed: ["ALP1"] });
+    assert.equal(calcGraduationImpact("ALP1", passedSet()).deltaTerms, 0);
+});
+
+test("clearProgress apaga todo o progresso da grade e mantém as configurações (#70)", () => {
+    resetState({
+        passed: ["ALP1"],
+        electivePlan: ["TPRO"],
+        current: [{ id: "ALP2" }],
+        tasks: [{ subj: "ALP2", title: "P1", pts: 4 }],
+        hor: { cells: { "0-0": { id: "ALP2", sala: "B1" } } },
+        enrollOffers: { 1: { "0-0": "ALP2" }, 2: {} },
+        enrollWeeks: [1, 2],
+        ac: { 0: 2 },
+        acHoras: 30,
+        acDone: true,
+        trFilterSubj: "ALP2",
+        // configurações que devem sobreviver
+        startYear: 2028, startHalf: 2, maxLoad: 5, failRate: 35, respectParity: false,
+        expect: 55, scen: 1, tccBase: "obr", curSort: "nome", cap: 6, weekend: false,
+        trView: "cal", trSort: "due", trFilterType: "prova", trFilterStatus: "all"
+    });
+    const antes = getState();
+    const configuracoes = {};
+    for (const campo of ["startYear", "startHalf", "maxLoad", "failRate", "respectParity", "expect", "scen",
+        "tccBase", "curSort", "cap", "weekend", "trView", "trSort", "trFilterType", "trFilterStatus", "curriculo"]) {
+        configuracoes[campo] = antes[campo];
+    }
+    ENROLL_STATE.analysisRun = true;
+
+    actions.clearProgress();
+
+    const depois = getState();
+    const vazio = defaultState("nova");
+    for (const campo of ["passed", "electivePlan", "current", "tasks", "hor", "enrollOffers", "enrollWeeks",
+        "ac", "acHoras", "acDone", "trFilterSubj"]) {
+        assert.deepEqual(depois[campo], vazio[campo], `${campo} deve voltar ao valor inicial`);
+    }
+    for (const [campo, valor] of Object.entries(configuracoes)) {
+        assert.deepEqual(depois[campo], valor, `${campo} deve ser mantido`);
+    }
+    assert.equal(ENROLL_STATE.analysisRun, false, "a análise da inscrição é descartada");
+});
+
+// ============================================================================
+// AUDITORIA DE FÓRMULAS (#71)
+// Valores esperados calculados por fora do app (ver docs/FORMULAS.md). Os testes `todo`
+// registram divergências conhecidas do PPC ou do comportamento esperado, sem quebrar a suíte.
+// ============================================================================
+const perto = (real, esperado, mensagem, eps = 1e-4) =>
+    assert.ok(Math.abs(real - esperado) <= eps, `${mensagem}: esperado ${esperado}, obtido ${real}`);
+
+test("Auditoria: risco de reprovar, com valores calculados à mão (#71)", () => {
+    resetState({ expect: 70 });
+
+    // Limite de faltas = piso de 25% das aulas previstas
+    for (const [prev, limite] of [[3, 0], [4, 1], [38, 9], [75, 18], [76, 19]]) {
+        assert.equal(risk({ id: "ALP1", nota: 0, pts: 10, prev, cum: prev, falt: 0 }).limit, limite, `prev=${prev}`);
+    }
+    // Frequência = (dadas - faltas) / dadas
+    assert.equal(risk({ id: "ALP1", nota: 0, pts: 10, prev: 76, cum: 40, falt: 10 }).freq, 75);
+
+    // Sem aulas dadas, a frequência é 100%
+    assert.equal(risk({ id: "ALP1", nota: 0, pts: 10, prev: 76, cum: 0, falt: 0 }).freq, 100);
+
+    // nota 3, 7 pontos a receber: pN = 0,75 * sig((3/7 - 0,70) / 0,1) = 0,046602
+    const a = risk({ id: "ALP1", nota: 3, pts: 7, prev: 76, cum: 40, falt: 0 });
+    perto(a.pN, 0.046602, "pN do caso A");
+    assert.ok(a.pF < 1e-6, "sem faltas, o risco por faltas é desprezível");
+
+    // Necessário = esperado (4 + 2,5 pontos, expect 80%): sig(0) = 0,5, com o desconto de 25% = 0,375
+    resetState({ expect: 80 });
+    perto(risk({ id: "ALP1", nota: 4, pts: 2.5, prev: 76, cum: 40, falt: 0 }).pN, 0.375, "pN no ponto de equilíbrio");
+    resetState({ expect: 70 });
+
+    // No limite de faltas com aulas restantes: faltas esperadas = (19/38) * 38 * 0,6 = 11,4 => pF = 0,997956
+    const c = risk({ id: "ALP1", nota: 3, pts: 7, prev: 76, cum: 38, falt: 19 });
+    assert.equal(c.folga, 0);
+    perto(c.pF, 0.997956, "pF no limite de faltas");
+    perto(c.p, 0.998051, "risco combinado: 1 - (1 - pF)(1 - pN)");
+
+    // Limite da regra de elegibilidade ao IFA: nota máxima possível (nota + pontos) >= 4,0
+    perto(risk({ id: "ALP1", nota: 4, pts: 0, prev: 76, cum: 76, falt: 0 }).pN, 0.75, "4,0 ainda é elegível");
+    assert.equal(risk({ id: "ALP1", nota: 3.9, pts: 0, prev: 76, cum: 76, falt: 0 }).pN, 1, "3,9 não é elegível");
+});
+
+test("Auditoria: situação final segue os critérios do PPC (nota 6,0, IFA a partir de 4,0 e 75% de frequência)", () => {
+    const final = (nota, falt, cum = 40) => script.getFinStatus({ id: "ALP1", nota, pts: 0, prev: 76, cum, falt }).status;
+
+    assert.equal(final(6, 10), "pass", "6,0 com exatamente 75% de frequência");
+    assert.equal(final(5.9, 0), "ifa", "5,9 com frequência suficiente fica sujeita ao IFA");
+    assert.equal(final(4, 0), "ifa", "4,0 é o menor valor sujeito ao IFA");
+    assert.equal(final(3.9, 0), "fail", "abaixo de 4,0 é retenção");
+    assert.equal(final(10, 11), "fail", "frequência de 72,5% reprova independentemente da nota");
+    assert.equal(final(8, 0, 0), "pass", "sem aulas dadas a frequência é 100%");
+});
+
+test("Auditoria: carga horária e totais dos cursos (#71)", () => {
+    // Aulas por semana viram horas: aulas * 19 semanas * 50 min / 60
+    perto(script.HRS(4), 63.3333, "4 aulas");
+    perto(script.HRS(2), 31.6667, "2 aulas");
+
+    // A soma dos componentes confere com a carga mínima oficial (diferença só de arredondamento)
+    for (const curso of Object.values(CURS)) {
+        const horas = linha => (linha[0].startsWith("TCC") ? curso.tccH : curso.unit === "horas" ? linha[3] : script.HRS(linha[3]));
+        const soma = tipo => curso.raw.filter(linha => tipo(linha)).reduce((total, linha) => total + horas(linha), 0);
+        const obrigatorias = soma(l => l[2] <= 8 && !l[0].startsWith("TCC"));
+        const tcc = soma(l => l[0].startsWith("TCC"));
+        const eletivas = curso.raw.filter(l => l[2] === 9).map(horas).sort((x, y) => x - y)
+            .slice(0, curso.eletNeed).reduce((x, y) => x + y, 0);
+        const total = obrigatorias + tcc + eletivas + curso.acReq;
+        assert.ok(Math.abs(total - curso.totalH) < 1, `${curso.id}: soma ${total.toFixed(1)}h x oficial ${curso.totalH}h`);
+    }
+
+    // Horas de cada disciplina conferem com a matriz oficial de equivalência (exceto TCC, ver todo abaixo)
+    for (const [lista, grade] of [[EQUIVALENCE_DATA.antigaParaNova, "antiga"], [EQUIVALENCE_DATA.novaParaAntiga, "nova"]]) {
+        for (const item of lista) {
+            const linha = CURS[grade].raw.find(l => l[0] === item.origem.id);
+            if (!linha || item.origem.id.startsWith("TCC")) continue;
+            perto(script.HRS(linha[3]), item.origem.h, `${grade}/${item.origem.id}`, 0.06);
+        }
+    }
+});
+
+test("Auditoria: base da liberação do TCC e do estágio (#71)", () => {
+    resetState({ tccBase: "total" });
+    perto(script.gateNeed(), 2515.65, "75% da carga total do PPC 2022 (3354,2 h)");
+    resetState({ tccBase: "obr" });
+    perto(script.gateNeed(), 2327.5, "75% das obrigatórias do PPC 2022 (196 aulas = 3103,33 h)");
+
+    switchCourse("pedagogia");
+    try {
+        perto(CURS.pedagogia.estMinPct * CURS.pedagogia.totalH, 1120.105, "35% da carga mínima de Pedagogia");
+    } finally {
+        switchCourse("nova");
+    }
+});
+
+test("Auditoria: rótulos dos semestres planejados", () => {
+    resetState({ startYear: 2026, startHalf: 2 });
+    assert.deepEqual([0, 1, 2, 3].map(label), ["2026/2", "2027/1", "2027/2", "2028/1"]);
+    resetState({ startYear: 2026, startHalf: 1 });
+    assert.deepEqual([0, 1, 2].map(label), ["2026/1", "2026/2", "2027/1"]);
+});
+
+test("Auditoria: importância, urgência e prioridade dos prazos, com valores calculados à mão (#71)", () => {
+    const tarefa = { id: "t1", subj: "ALP1", type: "prova", title: "P1", due: "2026-12-10", pts: 4, eff: 3 };
+    resetState({ cap: 3, tasks: [tarefa] });
+    const t = getState().tasks[0];
+    const hoje = script.pd("2026-12-05");
+
+    // peso = 4/10 (mínimo de 10 pontos por matéria); importância = peso * 100 * 1,6 = 64
+    perto(importance(t), 64, "importância sem risco");
+    // Total da matéria acima de 10 pontos usa a soma real
+    resetState({ tasks: [{ ...tarefa, pts: 12 }] });
+    assert.equal(script.subjTotals("ALP1").total, 12);
+    assert.equal(script.subjTotals("ALP1").ts.length, 1);
+
+    // Com risco 100% a importância sobe 50%: 40 * 1,5 * 1,6 = 96
+    resetState({ cap: 3, tasks: [tarefa], current: [{ id: "ALP1", nota: 0, pts: 10, prev: 76, cum: 40, falt: 20 }] });
+    perto(importance(getState().tasks[0]), 96, "importância com risco 1");
+
+    // Urgência: folga = dias até o prazo - horas / (horas por dia)
+    resetState({ cap: 3, tasks: [tarefa] });
+    perto(urgency(t, hoje, 3), 42.857143, "5 dias, 3 h: folga 4");
+    perto(urgency(t, script.pd("2026-12-08"), 3), 75, "2 dias, 3 h: folga 1");
+    perto(urgency(t, script.pd("2026-12-09"), 3), 100, "1 dia, 3 h: folga 0");
+    perto(urgency(t, script.pd("2026-12-10"), 3), 100, "no dia do prazo: folga negativa");
+
+    // Prioridade = 55% da importância + 45% da urgência = 35,2 + 19,2857
+    perto(prioOf(t, hoje, 3), 54.485714, "prioridade");
+    assert.deepEqual(
+        [69.99, 70, 50, 49.99, 30, 29.99].map(p => prioLbl(p)[0]),
+        ["Alta", "Crítica", "Alta", "Média", "Média", "Baixa"]
+    );
+});
+
+test("Auditoria: atividades complementares respeitam limites por item, por grupo e o total exigido (#71)", () => {
+    resetState({ ac: { 5: 5 } });
+    assert.equal(acCalc().tot, 50, "iniciação científica: 25 h por unidade, no máximo 2 unidades");
+
+    resetState({ ac: { 5: 2, 6: 2 } }); // iniciação científica (50 h) + projeto de extensão (50 h)
+    assert.equal(acCalc().tot, 100);
+    assert.equal(script.acH(), 65, "o progresso conta no máximo as 65 h exigidas");
+
+    resetState({ acDone: true });
+    assert.equal(script.acH(), 65, "marcar como concluídas conta as 65 h exigidas");
+});
+
+test("Auditoria: Monte Carlo reproduz a distribuição esperada para uma única matéria pendente (#71)", () => {
+    // Com uma só matéria pendente e sem paridade, o número de semestres é geométrico:
+    // P(n <= k) = 1 - f^k, então a mediana e o P90 são os menores k com P >= 0,5 e P >= 0,9.
+    const pendente = "COEX";
+    const quantil = (f, q) => { let k = 1; while (1 - f ** k < q) k++; return k; };
+    const concluidoMenosUma = () => ORDER.filter(id => id !== pendente);
+
+    for (const f of [0.2, 0.4]) {
+        resetState({ passed: concluidoMenosUma(), respectParity: false, acDone: true, maxLoad: 9 });
+        const { med, p90 } = monte(f);
+        assert.equal(med, quantil(f, 0.5), `mediana com f=${f}`);
+        assert.equal(p90, quantil(f, 0.9), `P90 com f=${f}`);
+    }
+
+    // A média empírica converge para 1 / (1 - f)
+    resetState({ passed: concluidoMenosUma(), respectParity: false, acDone: true, maxLoad: 9 });
+    script.seed();
+    let soma = 0;
+    const rodadas = 20000;
+    for (let i = 0; i < rodadas; i++) soma += simulate(0.4, 2).n;
+    perto(soma / rodadas, 1 / 0.6, "média de semestres com f=0,4", 0.05);
+});
+
+test("Auditoria: o plano mínimo do curso do zero tem 8 semestres, como no PPC, e o TCC respeita a paridade (#71)", () => {
+    for (const carga of [9, 12]) {
+        resetState({ startHalf: 1, maxLoad: carga, respectParity: true, passed: [] });
+        const plano = simulate(0, 0);
+        assert.equal(plano.n, 8, `${carga} disciplinas por semestre`);
+        const termoDe = id => plano.terms.findIndex(t => t.taken.includes(id));
+        assert.equal(termoDe("TCC1") % 2, 0, "TCC 1 cai num semestre ímpar do ano (1º semestre)");
+        assert.equal(termoDe("TCC2") % 2, 1, "TCC 2 cai num semestre par do ano (2º semestre)");
+        assert.ok(termoDe("TCC2") > termoDe("TCC1"), "TCC 2 exige o TCC 1");
+    }
+
+    // Começar no 2º semestre custa um semestre a mais, pois só as matérias pares podem ser cursadas primeiro
+    resetState({ startHalf: 2, maxLoad: 9, respectParity: true, passed: [] });
+    assert.equal(simulate(0, 0).n, 9);
+});
+
+// ---- Divergências conhecidas (ver "Achados" em docs/FORMULAS.md) ----
+
+test("Risco por faltas deve ser 0 quando o curso acabou e a frequência é suficiente",
+    { todo: "sem aulas restantes, pF ainda aparece como 41% em exatamente 25% de faltas (docs/FORMULAS.md, achado 3)" }, () => {
+        resetState({ expect: 70 });
+        const fimDoCurso = risk({ id: "ALP1", nota: 7, pts: 0, prev: 76, cum: 76, falt: 19 });
+        assert.equal(fimDoCurso.freq, 75);
+        assert.equal(fimDoCurso.pF, 0, "75% de frequência já garante a aprovação por frequência");
+    });
+
+test("A liberação do TCC deve seguir o PPC 2022 (75% das disciplinas obrigatórias)",
+    { todo: "o padrão é 75% da carga total, 188 h mais exigente (docs/FORMULAS.md, achado 1)" }, () => {
+        assert.equal(defaultState("nova").tccBase, "obr");
+    });
+
+test("A matriz de equivalência deve conter apenas linhas do documento oficial",
+    { todo: "TCC1 e TCC2 foram acrescentados, com 31,7 h, e não constam do PDF (docs/FORMULAS.md, achado 4)" }, () => {
+        const ids = lista => lista.flatMap(i => [i.origem?.id, i.destino?.id]).filter(Boolean);
+        const tcc = [...ids(EQUIVALENCE_DATA.antigaParaNova), ...ids(EQUIVALENCE_DATA.novaParaAntiga)].filter(id => id.startsWith("TCC"));
+        assert.deepEqual(tcc, []);
+    });

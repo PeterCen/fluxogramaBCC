@@ -1,11 +1,13 @@
 # Arquitetura
 
-Detalhes técnicos do Fluxograma. Para rodar e contribuir, veja o [README](../README.md).
+Detalhes técnicos do Fluxograma. Para rodar e contribuir, veja o [README](../README.md). A origem e a verificação de cada fórmula estão em [FORMULAS.md](FORMULAS.md).
 
 ## Visão geral
 
 Aplicação estática em HTML, CSS e ES Modules, sem dependências nem etapa de build. Os cursos são
 arquivos JSON carregados com `fetch`, e o progresso fica no `localStorage` do navegador.
+
+O `package.json` existe só para as ferramentas de desenvolvimento (ESLint e Playwright); o site não importa nenhum pacote.
 
 ## Fluxo do estado
 
@@ -74,13 +76,13 @@ Regras para mudanças:
 - **Horários**: grade semanal de aulas e salas, integrada ao "Cursando agora".
 - **Atividades complementares**: tabela do Anexo III (grade nova) com limites por atividade/grupo, ou total de horas manual (grade antiga).
 - **Configurações**: próximo semestre letivo a cursar, máximo de disciplinas por semestre, chance de não cursar uma disciplina (usada no cenário provável/pessimista), aproveitamento esperado nas avaliações que faltam, base dos 75% que liberam o TCC 1, oferta par/ímpar e atividades complementares concluídas. Também ficam aqui salvar/carregar JSON, checkpoint rápido e limpar progresso.
-- **Risco de reprovar (por matéria)**: combina faltas e nota. Faltas: limite de 25% das aulas previstas, projetando 60% do ritmo atual nas aulas restantes. Nota: compara o % dos pontos a receber necessário para chegar a 6 com o aproveitamento esperado; se a nota máxima possível for ≥ 4, a NAF reduz esse risco em 25%. É uma estimativa, não uma previsão. A prioridade "Auto" é Alta quando o risco está entre 15% e 75%, e Baixa fora disso.
+- **Risco de reprovar (por matéria)**: combina faltas e nota. Faltas: limite de 25% das aulas previstas, projetando 60% do ritmo atual nas aulas restantes. Nota: compara o % dos pontos a receber necessário para chegar a 6 com o aproveitamento esperado; se a nota máxima possível for ≥ 4, a IFA reduz esse risco em 25%. É uma estimativa, não uma previsão. A prioridade "Auto" é Alta quando o risco está entre 15% e 75%, e Baixa fora disso.
 - **Como funciona**: aba dentro da página com as regras e simplificações do modelo.
 - **Salvamento e Importação em JSON com Validação de Esquema**:
   - Autosave no `localStorage` do navegador e troca reativa em tempo de execução (`switchCourse()`) sem recarregar a página (`location.reload()`), reconstruindo o grafo curricular e a interface instantaneamente.
   - Validação estrita de esquema (`validateStateSchema()`): antes de carregar qualquer arquivo JSON, o sistema valida a integridade estrutural, a compatibilidade de currículo e a presença dos campos essenciais, rejeitando arquivos corrompidos ou incompatíveis com mensagens detalhadas de erro.
   - Botões Salvar/Carregar JSON; no Chrome/Edge o arquivo fica vinculado e é atualizado a cada mudança (File System Access API). Nos demais navegadores, baixa o arquivo.
-  - Os campos salvos são os de `defaultState()` em `assets/js/state.js`: dados acadêmicos (`passed`, `electivePlan`, `current`, `tasks`, `hor`, `ac`, `acHoras`, `enrollOffers`, `enrollWeeks`), preferências, filtros e `savedAt`.
+  - Os campos salvos são os de `defaultState()` em `assets/js/sanitize.js`: dados acadêmicos (`passed`, `electivePlan`, `current`, `tasks`, `hor`, `ac`, `acHoras`, `enrollOffers`, `enrollWeeks`), preferências, filtros e `savedAt`.
 
 ## Estrutura do projeto
 
@@ -90,7 +92,10 @@ Regras para mudanças:
 - `assets/data/equivalence/bcc-equivalence.json` — matriz estruturada em JSON puro com as 67 disciplinas de 2018 e 65 de 2022/2023, mapeamento bidirecional e metadados de autenticidade (SUAP nº 1787471).
 - `assets/js/actions.js` — ações que alteram o estado `S` e `commit()`, que salva e redesenha. A interface não escreve em `S` diretamente.
 - `assets/js/courses.js` — carregador e validador de schema (`validateCourseConfig()`) dos arquivos JSON de cursos.
-- `assets/js/state.js` — grafo curricular (`C`, `ORDER`, `anc`, `desc`, `depth`, `rebuildCourseGraph()`), estado global (`S`), alternância reativa sem reload (`switchCourse()`), validação formal de JSON (`validateStateSchema()`), escape HTML (`esc()`), sanitização (`sanitizeState()`) e persistência (`persist()`).
+- `assets/js/state.js` — estado global (`S`), persistência (`persist()`), alternância de curso sem reload (`switchCourse()`) e reexportação da API dos módulos abaixo, então quem importa de `state.js` não depende da divisão.
+- `assets/js/curriculum.js` — curso ativo (`KEY`, `CUR`), grafo curricular (`C`, `ORDER`, `anc`, `desc`, `depth`, `rebuildCourseGraph()`) e `setActiveCourse()`.
+- `assets/js/sanitize.js` — escape de HTML (`esc()`), estado padrão (`defaultState()`), sanitização (`sanitizeState()`) e validação formal de JSON (`validateStateSchema()`).
+- `assets/js/constants.js` — prioridades, fases, tipos de avaliação, dias e horários.
 - `assets/js/risk.js` — cálculo de risco de reprovação (`risk()`, `riskMap()`), prioridade automática (`effPrio()`), sincronização de notas de avaliações (`syncSubjectGrades()`) e calculadora do Anexo III (`acCalc()`).
 - `assets/js/planner.js` — planejador guloso de semestres por caminho crítico (`simulate()`), seleção de eletivas (`electivesPlanned()`), regras de TCC/estágio (`tccOpen()`) e simulação Monte Carlo (`monte()`, `seed()`).
 - `assets/js/calendar.js` — utilitários de datas, fórmulas de importância/urgência/prioridade (`importance()`, `urgency()`, `prioOf()`) e planejador diário de estudo no calendário (`planTasks()`).
@@ -115,6 +120,8 @@ Regras para mudanças:
 
 ## Segurança, acessibilidade e testes
 
+Há três camadas: testes de lógica e segurança em Node (DOM simulado), lint e testes em navegador real em `tests/e2e/` (Playwright, que também reprovam qualquer erro de console ou 404).
+
 Para garantir qualidade, acessibilidade e impedir regressões ou vulnerabilidades de Cross-Site Scripting (XSS), o projeto conta com defesa em profundidade e testes automatizados:
 
 1. **Escape Sistemático de HTML (`esc()`)**: todas as interpolações dinâmicas nos templates atribuídos a `innerHTML` (nos módulos de `assets/js/`) passam por `esc()`, que escapa `&`, `<`, `>`, `"` e `'`.
@@ -123,7 +130,7 @@ Para garantir qualidade, acessibilidade e impedir regressões ou vulnerabilidade
 4. **Testes Unitários da Lógica Pura (`tests/core-logic.test.mjs`)**:
    - **Ações, catálogo e inscrição**: valida as ações de `actions.js`, que desenhar a tela não altera o estado, o seletor de cursos e os algoritmos de `enrollment-core.js`.
    - **Grafo e Caminho Crítico**: valida fecho transitivo de pré-requisitos (`anc`), dependentes (`desc`) e profundidade da cadeia (`depth`).
-   - **Cálculo de Risco (`risk`, `effPrio`, `syncSubjectGrades`)**: valida limite de 25% de faltas, projeção de 60% do ritmo, desconto de 25% da NAF quando `nota + pts >= 4`, prioridade automática na faixa `15%–75%` e sincronização automática de notas a partir das atividades avaliadas.
+   - **Cálculo de Risco (`risk`, `effPrio`, `syncSubjectGrades`)**: valida limite de 25% de faltas, projeção de 60% do ritmo, desconto de 25% da IFA quando `nota + pts >= 4`, prioridade automática na faixa `15%–75%` e sincronização automática de notas a partir das atividades avaliadas.
    - **Planejador Guloso (`simulate`, `electivesPlanned`, `tccOpen`)**: valida invariantes de pré-requisitos, oferta par/ímpar, limite `maxLoad`, seleção de eletivas, desbloqueio de `TCC1`/`TCC2` com 75% da carga e diferença entre `mode = 0` e `mode = 1`.
    - **Simulação Monte Carlo (`monte`, `seed`)**: valida determinismo do PRNG (1000 rodadas), caso base sem falha (`failRate = 0`), invariante `p90 >= med >= min` e monotonicidade com a taxa de falha.
    - **Planejador de Estudo e Atividades Complementares (`planTasks`, `acCalc`)**: valida importância, urgência, distribuição diária de horas (`cap`, `weekend`) e teto compartilhado de 40h do Grupo A (Anexo III).
@@ -131,10 +138,10 @@ Para garantir qualidade, acessibilidade e impedir regressões ou vulnerabilidade
 ## Premissas e simplificações
 
 - Eletivas: 2 disciplinas (126,6h); escolhidas com ★, o restante é sugerido automaticamente. Optativas (Libras, Sist. Microcontrolados) não contam.
-- TCC: duas etapas (TCC 1 no 1º semestre, TCC 2 no 2º, exige o TCC 1), liberadas com 75% da carga concluída (base configurável).
+- TCC: duas etapas (TCC 1 em semestre ímpar, TCC 2 em semestre par, exige o TCC 1). No PPC 2022 e no de Pedagogia a liberação é por carga (75% e 35%); no PPC 2018, por poder concluir em dois semestres.
 - Atividades complementares (65h na grade nova, 80h na antiga): contam no progresso e na liberação do TCC.
 - Trabalhos e Provas: pesos 55/45 da prioridade e o mínimo de 10 pontos por matéria são escolhas do app, não do PPC.
-- Eletivas e TCC são consideradas ofertadas todo semestre.
+- Eletivas são consideradas ofertadas todo semestre. Obrigatórias, TCC e estágios só são ofertados no semestre da sua paridade (ímpar no 1º semestre do ano, par no 2º), a menos que a oferta par/ímpar seja desligada.
 - Disciplinas sem pré-requisito no PPC ficam soltas no fluxo.
 - Prazo mínimo de 8 e máximo de 16 semestres, conforme o PPC.
 

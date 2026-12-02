@@ -8,12 +8,25 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar as ferramentas de desenvolvimento
+        run: npm ci --ignore-scripts
+      - name: Lint
+        run: npm run lint
+
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # Sem package.json, os .js só são lidos como ES Modules a partir do Node 20.19 (o 18 falha).
+        # Sem "type": "module" no package.json, os .js só são lidos como ES Modules a partir do Node 20.19 (o 18 falha).
         node: [20, 22, 24]
     steps:
       - uses: actions/checkout@v5
@@ -24,3 +37,25 @@ jobs:
         run: node tests/security-check.mjs
       - name: Testes da lógica de domínio
         run: node --test tests/core-logic.test.mjs
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar as ferramentas de desenvolvimento
+        run: npm ci --ignore-scripts
+      - name: Instalar o Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Testes em navegador
+        run: npm run test:e2e
+      - name: Guardar os rastros dos testes que falharam
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rastros-e2e
+          path: test-results/
+          retention-days: 7

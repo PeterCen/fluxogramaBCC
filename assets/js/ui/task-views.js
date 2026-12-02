@@ -48,7 +48,7 @@ export function renderTasksList(plan, today) {
         const [lb, cl] = prioLbl(pr);
         const d = t.due ? dayDiff(today, pd(t.due)) : null;
 
-        let dueBadge = "";
+        let dueBadge;
         if (st === "avaliada") {
             dueBadge = `<span class="due-badge tag g">Nota lançada ✓</span>`;
         } else if (st === "avaliando") {
@@ -152,8 +152,8 @@ export function renderTasksSubjects() {
         const pts = r.pts;
         const maxPossivel = Math.round((nota + pts) * 10) / 10;
 
-        let statusTag = "";
-        let gradeColorClass = "pass";
+        let statusTag;
+        let gradeColorClass;
         if (nota >= 6.0) {
             statusTag = `<span class="tag g" style="font-weight:600">🎉 Aprovado por nota! (≥ 6.0)</span>`;
             gradeColorClass = "pass";

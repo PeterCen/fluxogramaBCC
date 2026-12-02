@@ -247,6 +247,9 @@ function auditFileForUnescapedHtml(relPath) {
 const JS_MODULES = [
     "assets/js/courses.js",
     "assets/js/state.js",
+    "assets/js/constants.js",
+    "assets/js/curriculum.js",
+    "assets/js/sanitize.js",
     "assets/js/actions.js",
     "assets/js/risk.js",
     "assets/js/planner.js",
