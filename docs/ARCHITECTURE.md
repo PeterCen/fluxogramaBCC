@@ -82,7 +82,7 @@ Regras para mudanças:
   - Autosave no `localStorage` do navegador e troca reativa em tempo de execução (`switchCourse()`) sem recarregar a página (`location.reload()`), reconstruindo o grafo curricular e a interface instantaneamente.
   - Validação estrita de esquema (`validateStateSchema()`): antes de carregar qualquer arquivo JSON, o sistema valida a integridade estrutural, a compatibilidade de currículo e a presença dos campos essenciais, rejeitando arquivos corrompidos ou incompatíveis com mensagens detalhadas de erro.
   - Botões Salvar/Carregar JSON; no Chrome/Edge o arquivo fica vinculado e é atualizado a cada mudança (File System Access API). Nos demais navegadores, baixa o arquivo.
-  - Os campos salvos são os de `defaultState()` em `assets/js/state.js`: dados acadêmicos (`passed`, `electivePlan`, `current`, `tasks`, `hor`, `ac`, `acHoras`, `enrollOffers`, `enrollWeeks`), preferências, filtros e `savedAt`.
+  - Os campos salvos são os de `defaultState()` em `assets/js/sanitize.js`: dados acadêmicos (`passed`, `electivePlan`, `current`, `tasks`, `hor`, `ac`, `acHoras`, `enrollOffers`, `enrollWeeks`), preferências, filtros e `savedAt`.
 
 ## Estrutura do projeto
 
@@ -92,7 +92,10 @@ Regras para mudanças:
 - `assets/data/equivalence/bcc-equivalence.json` — matriz estruturada em JSON puro com as 67 disciplinas de 2018 e 65 de 2022/2023, mapeamento bidirecional e metadados de autenticidade (SUAP nº 1787471).
 - `assets/js/actions.js` — ações que alteram o estado `S` e `commit()`, que salva e redesenha. A interface não escreve em `S` diretamente.
 - `assets/js/courses.js` — carregador e validador de schema (`validateCourseConfig()`) dos arquivos JSON de cursos.
-- `assets/js/state.js` — grafo curricular (`C`, `ORDER`, `anc`, `desc`, `depth`, `rebuildCourseGraph()`), estado global (`S`), alternância reativa sem reload (`switchCourse()`), validação formal de JSON (`validateStateSchema()`), escape HTML (`esc()`), sanitização (`sanitizeState()`) e persistência (`persist()`).
+- `assets/js/state.js` — estado global (`S`), persistência (`persist()`), alternância de curso sem reload (`switchCourse()`) e reexportação da API dos módulos abaixo, então quem importa de `state.js` não depende da divisão.
+- `assets/js/curriculum.js` — curso ativo (`KEY`, `CUR`), grafo curricular (`C`, `ORDER`, `anc`, `desc`, `depth`, `rebuildCourseGraph()`) e `setActiveCourse()`.
+- `assets/js/sanitize.js` — escape de HTML (`esc()`), estado padrão (`defaultState()`), sanitização (`sanitizeState()`) e validação formal de JSON (`validateStateSchema()`).
+- `assets/js/constants.js` — prioridades, fases, tipos de avaliação, dias e horários.
 - `assets/js/risk.js` — cálculo de risco de reprovação (`risk()`, `riskMap()`), prioridade automática (`effPrio()`), sincronização de notas de avaliações (`syncSubjectGrades()`) e calculadora do Anexo III (`acCalc()`).
 - `assets/js/planner.js` — planejador guloso de semestres por caminho crítico (`simulate()`), seleção de eletivas (`electivesPlanned()`), regras de TCC/estágio (`tccOpen()`) e simulação Monte Carlo (`monte()`, `seed()`).
 - `assets/js/calendar.js` — utilitários de datas, fórmulas de importância/urgência/prioridade (`importance()`, `urgency()`, `prioOf()`) e planejador diário de estudo no calendário (`planTasks()`).
