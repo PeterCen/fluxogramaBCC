@@ -134,3 +134,29 @@ test("rejeita um arquivo JSON que não é um backup", async ({ page }) => {
     });
     expect(await mensagem).toContain("Não foi possível carregar o arquivo JSON");
 });
+
+test("\"Limpar progresso\" apaga o progresso, mas mantém as configurações", async ({ page }) => {
+    await abrir(page);
+    await card(page, "ALP1").click();
+    await expect(card(page, "ALP1")).toHaveClass(/passed/);
+    await irParaAba(page, "t-cur");
+    await page.locator("#btnToggleCurForm").click();
+    await page.locator("#curSel").selectOption("ALP2");
+    await page.locator("#curAdd").click();
+    await expect(page.locator('#curBody tr[data-id="ALP2"]')).toBeVisible();
+
+    await irParaAba(page, "t-cfg");
+    await page.locator("#maxLoad").fill("5");
+    await page.locator("#btnClear").click();
+    await page.locator("#btnClear").click();
+
+    await expect(page.locator("#curBody tr")).toHaveCount(0);
+    await expect(page.locator("#maxLoad")).toHaveValue("5");
+    await irParaAba(page, "t-flow");
+    await expect(page.locator(".card.passed")).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.locator(".card.passed")).toHaveCount(0);
+    await irParaAba(page, "t-cfg");
+    await expect(page.locator("#maxLoad")).toHaveValue("5");
+});

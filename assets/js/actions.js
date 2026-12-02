@@ -6,9 +6,9 @@
  * `commit()` uma única vez.
  */
 
-import { S, C, anc, desc, fixCur, OBR, EST, persist } from "./state.js";
+import { S, C, KEY, anc, desc, fixCur, defaultState, OBR, EST, persist } from "./state.js";
 import { getFinStatus, syncSubjectGrades } from "./risk.js";
-import { normalizeEnrollOffers } from "./enrollment-core.js";
+import { ENROLL_STATE, normalizeEnrollOffers } from "./enrollment-core.js";
 import { passedSet } from "./planner.js";
 
 let render = () => { };
@@ -64,10 +64,20 @@ export function toggleElective(id) {
     S.electivePlan = [...set];
 }
 
-/** Apaga as aprovadas e as eletivas escolhidas. */
+/** Campos de S que guardam o progresso do aluno; as demais (configurações e ordenação) são mantidas. */
+const PROGRESS_FIELDS = [
+    "passed", "electivePlan", "current", "tasks", "hor", "enrollOffers", "enrollWeeks",
+    "ac", "acHoras", "acDone", "trFilterSubj"
+];
+
+/**
+ * Apaga todo o progresso da grade: aprovadas, eletivas escolhidas, Cursando agora, atividades, horários,
+ * ofertas da inscrição e atividades complementares. As configurações do plano são mantidas.
+ */
 export function clearProgress() {
-    S.passed = [];
-    S.electivePlan = [];
+    const limpo = defaultState(KEY);
+    PROGRESS_FIELDS.forEach(campo => { S[campo] = limpo[campo]; });
+    ENROLL_STATE.analysisRun = false;
 }
 
 // ---------- CURSANDO AGORA ----------

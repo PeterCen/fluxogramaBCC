@@ -1139,3 +1139,43 @@ test("Impacto na formatura usa o planejador e respeita o semestre inicial (#64)"
     resetState({ passed: ["ALP1"] });
     assert.equal(calcGraduationImpact("ALP1", passedSet()).deltaTerms, 0);
 });
+
+test("clearProgress apaga todo o progresso da grade e mantém as configurações (#70)", () => {
+    resetState({
+        passed: ["ALP1"],
+        electivePlan: ["TPRO"],
+        current: [{ id: "ALP2" }],
+        tasks: [{ subj: "ALP2", title: "P1", pts: 4 }],
+        hor: { cells: { "0-0": { id: "ALP2", sala: "B1" } } },
+        enrollOffers: { 1: { "0-0": "ALP2" }, 2: {} },
+        enrollWeeks: [1, 2],
+        ac: { 0: 2 },
+        acHoras: 30,
+        acDone: true,
+        trFilterSubj: "ALP2",
+        // configurações que devem sobreviver
+        startYear: 2028, startHalf: 2, maxLoad: 5, failRate: 35, respectParity: false,
+        expect: 55, scen: 1, tccBase: "obr", curSort: "nome", cap: 6, weekend: false,
+        trView: "cal", trSort: "due", trFilterType: "prova", trFilterStatus: "all"
+    });
+    const antes = getState();
+    const configuracoes = {};
+    for (const campo of ["startYear", "startHalf", "maxLoad", "failRate", "respectParity", "expect", "scen",
+        "tccBase", "curSort", "cap", "weekend", "trView", "trSort", "trFilterType", "trFilterStatus", "curriculo"]) {
+        configuracoes[campo] = antes[campo];
+    }
+    ENROLL_STATE.analysisRun = true;
+
+    actions.clearProgress();
+
+    const depois = getState();
+    const vazio = defaultState("nova");
+    for (const campo of ["passed", "electivePlan", "current", "tasks", "hor", "enrollOffers", "enrollWeeks",
+        "ac", "acHoras", "acDone", "trFilterSubj"]) {
+        assert.deepEqual(depois[campo], vazio[campo], `${campo} deve voltar ao valor inicial`);
+    }
+    for (const [campo, valor] of Object.entries(configuracoes)) {
+        assert.deepEqual(depois[campo], valor, `${campo} deve ser mantido`);
+    }
+    assert.equal(ENROLL_STATE.analysisRun, false, "a análise da inscrição é descartada");
+});
