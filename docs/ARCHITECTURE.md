@@ -155,4 +155,3 @@ Para garantir qualidade, acessibilidade e impedir regressões ou vulnerabilidade
 - Exportar o plano em PDF/imagem; modo claro.
 - Trabalhos e Provas: arrastar atividades no calendário; dividir provas em blocos de estudo; lembretes de prazo.
 - Regra das eletivas "a partir do 5º semestre" e outras restrições do PPC ainda não modeladas.
-# petercen.github.io
