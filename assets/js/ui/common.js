@@ -2,7 +2,8 @@
  * Utilitários compartilhados pela interface: seletor, formatação, aviso e confirmação. (ui/common.js)
  */
 
-import { esc, C } from "../state.js";
+import { esc, C, S } from "../state.js";
+import { gradeOutlook } from "../risk.js";
 
 export const $ = id => document.getElementById(id);
 export const fmt = n => String(Math.round(n * 100) / 100).replace(".", ",");
@@ -25,6 +26,32 @@ export function toast(msg, isSuccess = false) {
     t.style.display = "block";
     clearTimeout(t._t);
     t._t = setTimeout(() => { t.style.display = "none"; }, 3500);
+}
+
+/** Texto e cor da situação da nota (ver `gradeOutlook`). */
+export function outlookLabel(r) {
+    const { kind, max, need } = gradeOutlook(r);
+    const limit = `máx. ${fmt(max)}`;
+    return {
+        ok: { text: "✓ Meta 6,0 atingida!", color: "var(--ok)", tag: "g" },
+        aberta: { text: `precisa de ${fmt(need)} de ${fmt(r.pts)} · ${limit}`, color: "var(--mut)", tag: "y" },
+        ifa: { text: `⚠️ IFA obrigatório: ${limit}, abaixo de 6`, color: "var(--warn)", tag: "y" },
+        faltas: { text: `${limit}, e as faltas impedem o IFA`, color: "#f87171", tag: "r" },
+        "sem-ifa": { text: `${limit}, abaixo do mínimo do IFA (4)`, color: "#f87171", tag: "r" }
+    }[kind];
+}
+
+/** Executa `change` e avisa se, com isso, a matéria deixou de poder chegar a 6,0 só com as notas do semestre. */
+export function withOutlookNotice(id, change) {
+    const kindOf = () => {
+        const r = (S.current || []).find(x => x.id === id);
+        return r && gradeOutlook(r).kind;
+    };
+    const before = kindOf();
+    change();
+    const after = kindOf();
+    if (after === before || !["ifa", "faltas", "sem-ifa"].includes(after)) return;
+    toast(`${C[id].name}: ${outlookLabel(S.current.find(x => x.id === id)).text.replace("⚠️ ", "")}.`);
 }
 
 /** Avisa quais matérias saíram de "Cursando agora" por terem sido marcadas como aprovadas. */

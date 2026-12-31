@@ -1145,6 +1145,39 @@ test("Card de matéria em Prazos mostra a carga em horas, e não o número de au
     assert.match(getMockEl("trSubjectsCards").innerHTML, /ALP1 · 63,33h totais/);
 });
 
+test("Aviso de IFA obrigatório quando nem a nota máxima chega a 6 (#50)", () => {
+    resetState();
+    const situacao = (nota, pts, extra = {}) =>
+        script.gradeOutlook({ id: "ALP1", nota, pts, prev: 76, cum: 40, falt: 0, fase: "Consumindo", ...extra });
+
+    assert.deepEqual(situacao(6, 0), { kind: "ok", max: 6, need: 0 });
+    assert.deepEqual(situacao(3, 3), { kind: "aberta", max: 6, need: 3 }, "6,0 exato ainda é possível");
+    assert.deepEqual(situacao(3, 2.95), { kind: "ifa", max: 5.95, need: 3 }, "5,95 não é arredondado para 6");
+    assert.equal(situacao(1, 3).kind, "ifa", "4,0 exato ainda dá direito ao IFA");
+    assert.equal(situacao(1, 2.9).kind, "sem-ifa");
+    assert.equal(situacao(3, 2, { falt: 19 }).kind, "ifa", "no limite de faltas");
+    assert.equal(situacao(3, 2, { falt: 20 }).kind, "faltas", "acima do limite de faltas");
+    assert.equal(situacao(5, 5, { fase: "Finalizada" }).kind, "ifa", "finalizada não recebe mais pontos");
+    assert.equal(situacao(5, 8).max, 10);
+});
+
+test("Nota lançada à mão e pontos a receber somam no máximo 10 (#50)", () => {
+    resetState({ current: [{ id: "ALP1" }] });
+    const valores = () => { const r = getState().current[0]; return [r.nota, r.pts, r.autoGrade]; };
+    assert.deepEqual(valores(), [0, 10, true]);
+    actions.setManualGrade("ALP1", "nota", 3.3);
+    assert.deepEqual(valores(), [3.3, 6.7, false]);
+    actions.setManualGrade("ALP1", "pts", 2);
+    assert.deepEqual(valores(), [3.3, 2, false], "menos pontos em aberto é permitido");
+    actions.setManualGrade("ALP1", "pts", 9);
+    assert.deepEqual(valores(), [3.3, 6.7, false]);
+    actions.setManualGrade("ALP1", "nota", 12);
+    assert.deepEqual(valores(), [10, 0, false]);
+
+    // Estado salvo antes dessa regra é corrigido ao carregar
+    assert.equal(fixCur({ id: "ALP1", nota: 3, pts: 10, autoGrade: false }).pts, 7);
+});
+
 test("Todas as prioridades manuais sobrevivem ao recarregar", () => {
     for (const prio of script.PRIO) {
         assert.equal(sanitizeState({ current: [{ id: "ALP1", prio }] }, "nova").current[0].prio, prio);
