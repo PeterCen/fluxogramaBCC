@@ -36,7 +36,7 @@ Com `prev` = aulas previstas (aulas por semana × 19) e `cum` = aulas dadas (mat
 | Limite de faltas | `⌊prev × 0,25⌋` | PPC (75% de frequência) |
 | Folga | `limite − faltas` | derivado |
 | Faltas esperadas nas aulas restantes | `(faltas / cum) × (prev − cum) × 0,6` | Modelo (60% do ritmo atual) |
-| Risco por faltas `pF` | `1` se folga < 0; senão `sig((esp − folga − 0,5) / max(1,2; 0,5·√(esp + 1)))` | Modelo |
+| Risco por faltas `pF` | `1` se folga < 0; `0` se as aulas restantes não passam da folga; senão `sig((esp − folga − 0,5) / max(1,2; 0,5·√(esp + 1)))` | Modelo |
 | Risco por nota `pN` | `0,02` se nota ≥ 6; `1` se faltam 0 pontos; senão `sig((r − expect) / 0,1)`, com `r = (6 − nota) / pontos restantes` | Modelo |
 | Desconto do IFA | `pN × 0,75` se `nota + pontos restantes ≥ 4,0` | App |
 | Risco combinado | `1 − (1 − pF)(1 − pN)` | Modelo (assume independência) |
@@ -147,7 +147,7 @@ total do PPC.
 |---|---|---|---|
 | 1 | **Base do TCC.** O PPC 2022 libera o TCC após "75% das disciplinas obrigatórias" (2327,5 h). O padrão do app é 75% da **carga total** (2515,6 h, contando eletivas e complementares), 188 h mais exigente, o que atrasa a previsão. A opção `obr` é a que mais se aproxima do PPC. Além disso, na opção `obr` o numerador inclui estágios e o denominador não (sem efeito hoje). | Média | Aberto (teste `todo`) |
 | 2 | **IFA e NAF.** Os três PPCs usam IFA (Instrumento Final de Avaliação), e o app dizia NAF. O desconto de 25% no risco é escolha do app. | Baixa | Corrigido nos textos |
-| 3 | **Risco por faltas sem aulas restantes.** Quando `cum = prev`, `esp = 0` e a curva dá `pF = 0,40` em exatamente 25% de faltas e `0,22` com folga 1, embora o aluno já esteja aprovado por frequência (75%). O risco total exibido chega a 41%. | Média | Aberto (teste `todo`) |
+| 3 | **Risco por faltas sem aulas restantes.** Quando `cum = prev`, a curva dava `pF = 0,40` em exatamente 25% de faltas e `0,22` com folga 1, embora o aluno já estivesse aprovado por frequência. O risco agora é 0 sempre que faltar a todas as aulas restantes não passaria do limite. | Média | Corrigido (#79) |
 | 4 | **Equivalência.** As linhas TCC1 e TCC2 da matriz "oficial" **não constam do PDF** da portaria. Foram acrescentadas pelo projeto com 31,7 h, mas o TCC vale 30 h (PPC 2022) e 50 h (PPC 2018). Elas entram nos KPIs de horas aproveitadas. | Média | Aberto (teste `todo`) |
 | 5 | **Atividades complementares x Quadro 5.** Faltam no app três itens do PPC (voluntariado, responsabilidade ambiental e diretórios/centros acadêmicos, 5 h, máximo 10 h). "Atividades culturais e esportivas" vale 2 h por unidade no PPC e 1 h no app. O app traz itens que não estão no Quadro 5 (visitas técnicas, Semana de Computação, Semana Nacional de C&T e POSCOMP); podem vir do Regulamento de Atividades Complementares, que não está no repositório. | Média | Aberto |
 | 6 | **Regras aproximadas.** O TCC do PPC 2018 ("puder concluir em dois semestres") vira `restantes ≤ 2 × maxLoad`, sem considerar a cadeia de pré-requisitos, a paridade nem as complementares. O estágio de Pedagogia ("35% da carga total mínima") conta só obrigatórias e estágio, e não eletivas nem ATPA. | Baixa | Aberto |

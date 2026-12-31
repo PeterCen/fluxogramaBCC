@@ -1623,14 +1623,6 @@ test("Auditoria: o plano mínimo do curso do zero tem 8 semestres, como no PPC, 
 
 // ---- Divergências conhecidas (ver "Achados" em docs/FORMULAS.md) ----
 
-test("Risco por faltas deve ser 0 quando o curso acabou e a frequência é suficiente",
-    { todo: "sem aulas restantes, pF ainda aparece como 41% em exatamente 25% de faltas (docs/FORMULAS.md, achado 3)" }, () => {
-        resetState({ expect: 70 });
-        const fimDoCurso = risk({ id: "ALP1", nota: 7, pts: 0, prev: 76, cum: 76, falt: 19 });
-        assert.equal(fimDoCurso.freq, 75);
-        assert.equal(fimDoCurso.pF, 0, "75% de frequência já garante a aprovação por frequência");
-    });
-
 test("A liberação do TCC deve seguir o PPC 2022 (75% das disciplinas obrigatórias)",
     { todo: "o padrão é 75% da carga total, 188 h mais exigente (docs/FORMULAS.md, achado 1)" }, () => {
         assert.equal(defaultState("nova").tccBase, "obr");
@@ -1642,3 +1634,18 @@ test("A matriz de equivalência deve conter apenas linhas do documento oficial",
         const tcc = [...ids(EQUIVALENCE_DATA.antigaParaNova), ...ids(EQUIVALENCE_DATA.novaParaAntiga)].filter(id => id.startsWith("TCC"));
         assert.deepEqual(tcc, []);
     });
+
+// ---- Achados da auditoria corrigidos (ver "Achados" em docs/FORMULAS.md) ----
+
+test("Risco por faltas é 0 quando não dá mais para passar do limite (#79)", () => {
+    resetState({ expect: 70 });
+    const pF = (cum, falt) => risk({ id: "ALP1", nota: 7, pts: 0, prev: 76, cum, falt }).pF; // limite: 19 faltas
+
+    assert.equal(risk({ id: "ALP1", nota: 7, pts: 0, prev: 76, cum: 76, falt: 19 }).freq, 75);
+    assert.equal(pF(76, 19), 0, "aulas encerradas, exatamente 75% de frequência");
+    assert.equal(pF(76, 18), 0, "aulas encerradas, com folga");
+    assert.equal(pF(76, 20), 1, "passou do limite");
+    assert.equal(pF(74, 17), 0, "restam 2 aulas e 2 de folga: nem faltando às duas passa");
+    // Restam 3 aulas e 2 de folga: esp = 17/73 * 3 * 0,6 = 0,419178; sig((0,419178 - 2,5) / 1,2) = 0,150083
+    perto(pF(73, 17), 0.150083, "ainda dá para passar do limite");
+});
