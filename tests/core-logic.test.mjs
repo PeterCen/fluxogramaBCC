@@ -1104,6 +1104,29 @@ test("Frequência não fica negativa com mais faltas do que aulas dadas", () => 
     assert.equal(script.getFinStatus(r).status, "fail");
 });
 
+test("Matéria nova começa igual por todos os caminhos, com 0 aulas dadas (#69)", () => {
+    const inicial = { id: "COEX", nota: 0, pts: 10, prev: C.COEX.aulas * 19, cum: 0, falt: 0, prio: "Auto", fase: "Consumindo", autoGrade: true };
+    const caminhos = {
+        "fluxograma e Cursando agora": () => actions.addCurrent({ id: "COEX" }),
+        "Horários": () => actions.setScheduleCell("0-0", "id", "COEX"),
+        "Inscrição": () => applyEnrollment({ recommended: [{ id: "COEX" }], weeklyGrid: { "0-0": "COEX" } })
+    };
+    for (const [nome, adicionar] of Object.entries(caminhos)) {
+        resetState();
+        adicionar();
+        assert.deepEqual(getState().current, [inicial], nome);
+        const k = risk(getState().current[0]);
+        assert.deepEqual([k.freq, k.folga], [100, k.limit], `${nome}: frequência e folga`);
+    }
+
+    // Valor informado é respeitado, e estados salvos não mudam
+    resetState();
+    actions.addCurrent({ id: "COEX", cum: 10 });
+    assert.equal(getState().current[0].cum, 10);
+    assert.equal(sanitizeState({ current: [{ id: "COEX", cum: 30 }] }, "nova").current[0].cum, 30);
+    assert.equal(sanitizeState({ current: [{ id: "COEX" }] }, "nova").current[0].cum, inicial.prev);
+});
+
 test("Todas as prioridades manuais sobrevivem ao recarregar", () => {
     for (const prio of script.PRIO) {
         assert.equal(sanitizeState({ current: [{ id: "ALP1", prio }] }, "nova").current[0].prio, prio);

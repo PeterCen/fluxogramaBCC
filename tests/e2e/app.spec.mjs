@@ -161,6 +161,27 @@ test("aprovar libera o horário da matéria, e \"Avaliada\" pede a nota", async 
     await expect(horario).toHaveValue("");
 });
 
+test("matéria nova começa com 0 aulas cumpridas pelo card e pelo formulário (#69)", async ({ page }) => {
+    await abrir(page);
+    await card(page, "COEX").locator('[data-card-act="cur"]').click();
+    await irParaAba(page, "t-cur");
+    await page.locator("#btnToggleCurForm").click();
+    await page.locator("#curSel").selectOption("ALP1");
+    await page.locator("#curFalt").fill("2");
+    await page.locator("#curAdd").click();
+    await expect(page.locator("#toast")).toContainText("aulas cumpridas");
+
+    const linha = id => page.locator(`#curBody tr[data-id="${id}"]`);
+    for (const id of ["COEX", "ALP1"]) {
+        await expect(linha(id).locator('[data-k="cum"]')).toHaveValue("0");
+    }
+    await expect(linha("COEX")).toContainText("frequência 100%");
+    await expect(linha("ALP1")).toContainText("confira as aulas cumpridas");
+    await linha("ALP1").locator('[data-k="cum"]').fill("20");
+    await linha("ALP1").locator('[data-k="cum"]').press("Tab");
+    await expect(linha("ALP1")).toContainText("frequência 90%");
+});
+
 test("rejeita um arquivo JSON que não é um backup", async ({ page }) => {
     await abrir(page);
     await irParaAba(page, "t-cfg");

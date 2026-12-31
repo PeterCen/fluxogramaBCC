@@ -22,6 +22,7 @@ import {
     hasCourse
 } from "./state.js";
 import { passedSet, simulate } from "./planner.js";
+import { addCurrent } from "./actions.js";
 
 /**
  * Estado reativo da interface de tomada de decisão de inscrição.
@@ -660,30 +661,17 @@ export function applyEnrollmentToCurrent(recommendedList) {
         return 0;
     }
 
-    const cur = S.current || [];
-    const curIds = new Set(cur.map(r => r.id));
+    const curIds = new Set((S.current || []).map(r => r.id));
     let added = 0;
 
     recommendedList.forEach(item => {
         if (!curIds.has(item.id)) {
-            const defPrev = (C[item.id].aulas || 4) * 19;
-            cur.push({
-                id: item.id,
-                nota: 0,
-                pts: 10,
-                prev: defPrev,
-                cum: 0,
-                falt: 0,
-                prio: "Auto",
-                fase: "Consumindo",
-                autoGrade: true
-            });
+            addCurrent({ id: item.id });
             curIds.add(item.id);
             added++;
         }
     });
 
-    S.current = cur;
     return added;
 }
 

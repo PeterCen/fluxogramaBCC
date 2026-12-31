@@ -103,9 +103,12 @@ export function clearProgress() {
 
 // ---------- CURSANDO AGORA ----------
 
-/** Adiciona uma matéria a "Cursando agora", normalizando os valores informados. */
+/**
+ * Adiciona uma matéria a "Cursando agora", normalizando os valores informados. É o único caminho para isso:
+ * matéria nova começa com 0 aulas dadas. (Em estados salvos sem esse valor, `fixCur` supõe todas dadas.)
+ */
 export function addCurrent(data) {
-    S.current = [...(S.current || []), fixCur(data)];
+    S.current = [...(S.current || []), fixCur({ cum: 0, ...data })];
 }
 
 /** Altera campos de uma matéria em curso e a retorna (`undefined` se não estiver em curso). */
