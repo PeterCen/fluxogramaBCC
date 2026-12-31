@@ -19,10 +19,12 @@ import {
     OBR_H,
     EL_DEFAULT,
     ELETIVAS,
-    depth,
     anc
 } from "./state.js";
 import { riskMap, acH, getFinStatus, isFailed } from "./risk.js";
+
+/** Limite de semestres simulados: folgado até para 3 disciplinas por semestre com 60% de falha. */
+export const MAX_TERMS = 200;
 
 /** Retorna a paridade (1 = ímpar/1º sem, 2 = par/2º sem) do k-ésimo semestre futuro. */
 export const half = k => ((S.startHalf - 1 + k) % 2) + 1;
@@ -88,6 +90,22 @@ export const gateNeed = () =>
 const isOffered = (id, par, respectParity) =>
     !respectParity || !["ob", "tcc", "es"].includes(C[id].kind) || (C[id].sem % 2 ? 1 : 2) === par;
 
+const chainCache = new WeakMap();
+
+/**
+ * Semestres da maior cadeia que começa em cada disciplina. Com oferta par/ímpar, duas seguidas da mesma
+ * paridade custam 2 semestres, pois a segunda só é ofertada no ano seguinte.
+ */
+function chainTerms(respectParity) {
+    const cache = chainCache.get(CUR) || chainCache.set(CUR, {}).get(CUR);
+    if (cache[respectParity]) return cache[respectParity];
+    const chain = {};
+    const gap = (a, b) => [1, 2].some(par => isOffered(a, par, respectParity) && isOffered(b, 3 - par, respectParity)) ? 1 : 2;
+    const visit = id => chain[id] ?? (chain[id] = Math.max(1, ...C[id].kids.map(k => gap(id, k) + visit(k))));
+    Object.keys(C).forEach(visit);
+    return (cache[respectParity] = chain);
+}
+
 /**
  * Indica se tudo o que falta, inclusive o TCC, cabe em dois semestres, o primeiro deles de paridade `par`.
  * Cada pendente vai para o 1º se já pode ser cursada nele, ou para o 2º se os pré-requisitos cabem no 1º.
@@ -145,6 +163,8 @@ export const seed = () => {
 
 /**
  * Simula a conclusão do curso semestre a semestre usando um algoritmo guloso por caminho crítico.
+ * Ordem de escolha: maior cadeia em semestres (`chainTerms`), eletivas por último e, no empate, maior carga,
+ * que libera antes o TCC e os estágios.
  *
  * @param {number} fail Probabilidade (0 a 1) de uma disciplina planejada não ser concluída no semestre.
  * @param {number} mode Tratamento das matérias em curso:
@@ -175,9 +195,11 @@ export function simulate(fail, mode = 0, rm = riskMap(), opts = {}) {
     const pending = new Set(toPlan(passed));
     const terms = [];
     const estMinH = (CUR.estMinPct || 0) * CUR.totalH;
+    const chain = chainTerms(respectParity);
+    const isElective = id => Number(C[id].kind === "el");
     let k = 0;
 
-    while (pending.size && k < 60) {
+    while (pending.size && k < MAX_TERMS) {
         const par = half(k);
         const estOpen = estMinH <= 0 || doneH(passed) >= estMinH;
         const candidates = [...pending].filter(id => {
@@ -189,7 +211,7 @@ export function simulate(fail, mode = 0, rm = riskMap(), opts = {}) {
             // A regra vale para começar o TCC; a etapa seguinte só depende da anterior
             const startsTcc = c.kind === "tcc" && !c.pre.some(p => C[p].kind === "tcc");
             return !startsTcc || tccOpen(passed, { par, maxLoad, respectParity });
-        }).sort((a, b) => depth[b] - depth[a] || C[a].sem - C[b].sem);
+        }).sort((a, b) => chain[b] - chain[a] || isElective(a) - isElective(b) || C[b].h - C[a].h);
 
         const take = candidates.slice(0, maxLoad);
         const got = [];

@@ -40,6 +40,7 @@ Com `prev` = aulas previstas (aulas por semana × 19) e `cum` = aulas dadas (mat
 | Risco por nota `pN` | `0,02` se nota ≥ 6; `1` se faltam 0 pontos; senão `sig((r − expect) / 0,1)`, com `r = (6 − nota) / pontos restantes` | Modelo |
 | Desconto do IFA | `pN × 0,75` se `nota + pontos restantes ≥ 4,0` | App |
 | Risco combinado | `1 − (1 − pF)(1 − pN)` | Modelo (assume independência) |
+| Matéria "Finalizada" | sem aulas nem pontos futuros: `pF` é 0 ou 1, e os pontos restantes valem 0. Em IFA, o risco fica em 0,75 | derivado |
 
 `sig(x) = 1 / (1 + e^−x)`, e `expect` é o aproveitamento esperado nas avaliações que faltam (padrão 70%).
 
@@ -54,9 +55,10 @@ Prioridade automática: Alta quando o risco está entre 15% e 75%, senão Baixa 
 | Elemento | Regra | Origem |
 |---|---|---|
 | Horas de uma disciplina | `aulas × 19 semanas × 50 min / 60` | PPC (confere com a matriz oficial, ver abaixo) |
+| Limite da simulação | 200 semestres (`MAX_TERMS`), só para interromper um plano impossível | App |
 | Prazo máximo | 16 semestres (o dobro dos 8 previstos) | PPC (Organização Didática, art. 199) |
 | Oferta | 1º semestre do ano oferece os semestres ímpares, e o 2º os pares; eletivas todo semestre | App |
-| Escolha das matérias | caminho crítico: maior `depth` primeiro, depois menor semestre; até `maxLoad` por semestre | App |
+| Escolha das matérias | caminho crítico: maior cadeia em semestres (`chainTerms`; com par/ímpar, duas seguidas da mesma paridade custam 2), depois obrigatórias antes de eletivas e maior carga; até `maxLoad` por semestre | App |
 | Matérias em curso | assumidas aprovadas (cenário mínimo), ou reprovadas se risco ≥ 50% | App |
 | Matéria finalizada como reprovada | volta ao plano em todos os cenários, inclusive no Monte Carlo | derivado da situação final |
 | TCC 1, PPC 2022 | libera com 75% das horas das disciplinas obrigatórias (opção: carga total do curso, mais exigente) | PPC ("75% das disciplinas obrigatórias", medidas em horas) |
@@ -67,6 +69,11 @@ Prioridade automática: Alta quando o risco está entre 15% e 75%, senão Baixa 
 Referências conferidas: o plano mínimo do curso do zero tem **8 semestres** (o mesmo do PPC), e começar no 2º
 semestre custa 1 a mais, pois só as matérias pares podem ser cursadas primeiro. O TCC 1 cai em semestre
 ímpar, e o TCC 2, em par.
+
+**O mínimo é mesmo o mínimo?** A escolha gulosa não garante o plano mais curto. Em situações sorteadas, o plano foi
+comparado com pelo menos 60 planos alternativos cada. No PPC 2022, a regra anterior (maior `depth`, depois menor
+semestre) dava 1 semestre a mais em 4% dos casos (209 de 4 837); a atual, em 1. No PPC 2018 e em Pedagogia,
+nenhum plano mais curto foi encontrado.
 
 ### Carga horária
 

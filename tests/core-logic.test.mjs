@@ -364,6 +364,60 @@ test("Planejador guloso: diferença entre mode=0 (otimista) e mode=1 (reprova ri
     assert.ok(simMode1.terms[0].taken.includes("TCC2"));
 });
 
+test("A previsão é finita nas configurações mais extremas (#86)", () => {
+    try {
+        for (const curso of Object.keys(CURS)) {
+            switchCourse(curso);
+            for (const startHalf of [1, 2]) {
+                setState({ ...defaultState(curso), startYear: 2026, startHalf, maxLoad: 3, failRate: 60 });
+                const { med, p90 } = monte(0.6);
+                assert.ok(Number.isFinite(p90) && p90 >= med && med >= simulate(0, 0).n, `${curso}: ${med} e ${p90}`);
+            }
+        }
+    } finally {
+        switchCourse("nova");
+    }
+});
+
+test("O plano mínimo considera a oferta par/ímpar e a carga que libera o TCC (#85)", () => {
+    // Situação em que a regra anterior dava 9 semestres, embora houvesse um plano de 8
+    resetState({
+        startHalf: 2, maxLoad: 6,
+        passed: ["AROC", "LMON", "EXT2", "ALGL", "TECO", "QSOF", "ALP1", "COEX", "ICCO", "MDIS", "ALP2", "GEPN",
+            "INGL", "EDA1", "LPRO", "ACAL", "SOP1", "GEPR"]
+    });
+    assert.equal(simulate(0, 0).n, 8);
+
+    // O plano respeita as regras: pré-requisitos, oferta e limite por semestre
+    const P = new Set(getState().passed);
+    for (const { k, taken } of simulate(0, 0).terms) {
+        assert.ok(taken.length <= 6);
+        for (const id of taken) {
+            assert.ok(C[id].pre.every(p => P.has(p)), `pré-requisitos de ${id}`);
+            if (C[id].kind !== "el") assert.equal(C[id].sem % 2 ? 1 : 2, half(k), `oferta de ${id}`);
+        }
+        taken.forEach(id => P.add(id));
+    }
+    assert.equal(script.toPlan(P).length, 0);
+});
+
+test("Matéria finalizada não conta aulas nem pontos futuros no risco (#84)", () => {
+    const p = dados => risk({ id: "ALP1", prev: 76, cum: 76, falt: 0, pts: 0, fase: "Finalizada", ...dados }).p;
+    resetState();
+    assert.equal(p({ nota: 5, pts: 5 }), 0.75, "em IFA, com pontos que sobraram no campo");
+    assert.equal(p({ nota: 5 }), 0.75, "em IFA, sem pontos");
+    assert.equal(p({ nota: 5, cum: 40, falt: 5 }), 0.75, "aulas previstas que não foram dadas não contam");
+    assert.equal(p({ nota: 3, pts: 7 }), 1, "abaixo de 4,0");
+    assert.equal(p({ nota: 8, cum: 40, falt: 11 }), 1, "frequência de 72,5%");
+    assert.ok(p({ nota: 5, pts: 5, fase: "Consumindo" }) < 0.01, "em andamento não muda");
+
+    // A previsão com "reprovo com risco >= 50%" passa a considerar a matéria em IFA
+    resetState({ failRate: 0, current: [fixCur({ id: "ALP1", nota: 5, cum: 76, fase: "Finalizada" })] });
+    assert.equal(getState().current[0].pts, 5);
+    assert.ok(simulate(0, 1).terms[0].taken.includes("ALP1"));
+    assert.ok(!simulate(0, 0).terms.some(t => t.taken.includes("ALP1")), "o cenário mínimo supõe a aprovação");
+});
+
 test("Matéria finalizada como reprovada volta ao plano em todos os cenários", () => {
     // Falta só APRM (8º semestre, par), finalizada com nota 1; os 9 pontos restantes não contam mais
     const cenario = fase => resetState({

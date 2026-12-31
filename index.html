@@ -851,7 +851,7 @@
         <h3 style="margin:0 0 6px">📐 Regras Acadêmicas e Como os Cálculos Funcionam</h3>
         <ul class="note help-list">
           <li><b>Oferta Par / Ímpar:</b> no 1º semestre do ano são oferecidas as disciplinas dos semestres <b>ímpares</b> (1, 3, 5, 7) e no 2º as dos <b>pares</b> (2, 4, 6, 8). Perder uma disciplina obrigatória significa aguardar 2 semestres para a próxima oferta (pode ser desativado em <i>Respeitar oferta par/ímpar</i>). Eletivas são consideradas ofertadas todo semestre; o TCC 1 ocorre no 1º semestre e o TCC 2 no 2º.</li>
-          <li><b>Planejador Guloso por Caminho Crítico:</b> uma disciplina só pode ser cursada no semestre seguinte ao da aprovação de todos os seus pré-requisitos. Quando há mais disciplinas disponíveis do que o seu limite por semestre, o algoritmo prioriza aquelas que desbloqueiam a maior cadeia de matérias futuras.</li>
+          <li><b>Planejador Guloso por Caminho Crítico:</b> uma disciplina só pode ser cursada no semestre seguinte ao da aprovação de todos os seus pré-requisitos. Quando há mais disciplinas disponíveis do que o seu limite por semestre, o algoritmo prioriza aquelas que desbloqueiam a maior cadeia de matérias futuras, contando a espera pela oferta par/ímpar. No empate, escolhe obrigatórias antes de eletivas e as de maior carga, que liberam o TCC mais cedo.</li>
           <li><b>Simulação Monte Carlo (Cenários Provável e Pessimista):</b> executa 1000 rodadas completas até a formatura, sorteando reprovações nas matérias atuais segundo o risco individual calculado e falhas futuras segundo a % configurada. A <b>mediana (P50)</b> define o cenário provável e o <b>percentil 90 (P90)</b> define o pessimista.</li>
           <li><b>Eletivas e Optativas:</b> são exigidas 2 disciplinas eletivas (126,6h em BCC; 66,6h em Pedagogia). Use <b>★</b> para fixar suas preferidas; as restantes são escolhidas automaticamente. Optativas (Libras em BCC, Sist. Microcontrolados) não entram no cômputo obrigatório.</li>
           <li id="helpTccAnt" style="display:none"><b>Regra específica — Grade Antiga BCC (PPC 2018):</b> o PPC 2018 não fixa percentual para o TCC (100h = TCC 1 + TCC 2 de 50h): ele é liberado quando tudo o que falta, inclusive o TCC, cabe em dois semestres, respeitando pré-requisitos, oferta par/ímpar e o seu limite de disciplinas. Atividades complementares: 80h. Pré-requisitos "FP1 ou FP2 ou FP3" de Projeto Integrado I foram simplificados para FP1.</li>
@@ -867,6 +867,7 @@
             <span class="formula">
               nota + pontos restantes ≥ 4,0 &nbsp;⇒&nbsp; <var>p<sub>N</sub></var> × 0,75
             </span>
+            <div>Na matéria <b>Finalizada</b>, aulas e pontos que faltavam não contam mais: em IFA, o risco fica em 75%.</div>
             <div><b>Risco combinado:</b></div>
             <span class="formula">
               <var>p</var> = 1 − (1 − <var>p<sub>F</sub></var>) × (1 − <var>p<sub>N</sub></var>)
