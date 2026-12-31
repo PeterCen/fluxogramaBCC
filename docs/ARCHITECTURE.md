@@ -66,7 +66,7 @@ Regras para mudanças:
 - **Checkpoint de aprovação**: clicar numa disciplina marca/desmarca "aprovada"; desmarcar remove as dependentes. Matéria aprovada (e pré-requisito aprovado em cascata) sai de "Cursando agora". Duplo clique marca como "cursando agora". Há atalho "marcar tudo até o semestre N".
 - **Estimativa de tempo para concluir**:
   - Oferta par/ímpar: 1º semestre do ano oferece semestres 1, 3, 5 e 7; o 2º oferece 2, 4, 6 e 8 (pode ser desligado).
-  - Planejador guloso que prioriza disciplinas que liberam a maior cadeia (caminho crítico), com limite de disciplinas por semestre.
+  - Planejador guloso que prioriza disciplinas que liberam a maior cadeia em semestres (caminho crítico, contando a oferta par/ímpar) e, no empate, as de maior carga, com limite de disciplinas por semestre.
   - Três cenários: **mínimo** (sem imprevistos), **provável** (mediana) e **pessimista** (percentil 90) de uma simulação Monte Carlo (1000 rodadas) com chance configurável de falha (não oferta, choque, reprovação).
   - Cada disciplina pendente mostra o semestre previsto; há uma linha do tempo com o plano.
 - **Cursando agora**: por matéria, nota atual, pontos a receber, faltas e aulas; calcula o risco de reprovar (faltas + nota), prioridade automática e fase.

@@ -57,7 +57,7 @@ Prioridade automática: Alta quando o risco está entre 15% e 75%, senão Baixa 
 | Horas de uma disciplina | `aulas × 19 semanas × 50 min / 60` | PPC (confere com a matriz oficial, ver abaixo) |
 | Prazo máximo | 16 semestres (o dobro dos 8 previstos) | PPC (Organização Didática, art. 199) |
 | Oferta | 1º semestre do ano oferece os semestres ímpares, e o 2º os pares; eletivas todo semestre | App |
-| Escolha das matérias | caminho crítico: maior `depth` primeiro, depois menor semestre; até `maxLoad` por semestre | App |
+| Escolha das matérias | caminho crítico: maior cadeia em semestres (`chainTerms`; com par/ímpar, duas seguidas da mesma paridade custam 2), depois obrigatórias antes de eletivas e maior carga; até `maxLoad` por semestre | App |
 | Matérias em curso | assumidas aprovadas (cenário mínimo), ou reprovadas se risco ≥ 50% | App |
 | Matéria finalizada como reprovada | volta ao plano em todos os cenários, inclusive no Monte Carlo | derivado da situação final |
 | TCC 1, PPC 2022 | libera com 75% das horas das disciplinas obrigatórias (opção: carga total do curso, mais exigente) | PPC ("75% das disciplinas obrigatórias", medidas em horas) |
@@ -68,6 +68,11 @@ Prioridade automática: Alta quando o risco está entre 15% e 75%, senão Baixa 
 Referências conferidas: o plano mínimo do curso do zero tem **8 semestres** (o mesmo do PPC), e começar no 2º
 semestre custa 1 a mais, pois só as matérias pares podem ser cursadas primeiro. O TCC 1 cai em semestre
 ímpar, e o TCC 2, em par.
+
+**O mínimo é mesmo o mínimo?** A escolha gulosa não garante o plano mais curto. Em situações sorteadas, o plano foi
+comparado com pelo menos 60 planos alternativos cada. No PPC 2022, a regra anterior (maior `depth`, depois menor
+semestre) dava 1 semestre a mais em 4% dos casos (209 de 4 837); a atual, em 1. No PPC 2018 e em Pedagogia,
+nenhum plano mais curto foi encontrado.
 
 ### Carga horária
 

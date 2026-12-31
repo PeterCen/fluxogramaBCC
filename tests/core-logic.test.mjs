@@ -364,6 +364,28 @@ test("Planejador guloso: diferença entre mode=0 (otimista) e mode=1 (reprova ri
     assert.ok(simMode1.terms[0].taken.includes("TCC2"));
 });
 
+test("O plano mínimo considera a oferta par/ímpar e a carga que libera o TCC (#85)", () => {
+    // Situação em que a regra anterior dava 9 semestres, embora houvesse um plano de 8
+    resetState({
+        startHalf: 2, maxLoad: 6,
+        passed: ["AROC", "LMON", "EXT2", "ALGL", "TECO", "QSOF", "ALP1", "COEX", "ICCO", "MDIS", "ALP2", "GEPN",
+            "INGL", "EDA1", "LPRO", "ACAL", "SOP1", "GEPR"]
+    });
+    assert.equal(simulate(0, 0).n, 8);
+
+    // O plano respeita as regras: pré-requisitos, oferta e limite por semestre
+    const P = new Set(getState().passed);
+    for (const { k, taken } of simulate(0, 0).terms) {
+        assert.ok(taken.length <= 6);
+        for (const id of taken) {
+            assert.ok(C[id].pre.every(p => P.has(p)), `pré-requisitos de ${id}`);
+            if (C[id].kind !== "el") assert.equal(C[id].sem % 2 ? 1 : 2, half(k), `oferta de ${id}`);
+        }
+        taken.forEach(id => P.add(id));
+    }
+    assert.equal(script.toPlan(P).length, 0);
+});
+
 test("Matéria finalizada não conta aulas nem pontos futuros no risco (#84)", () => {
     const p = dados => risk({ id: "ALP1", prev: 76, cum: 76, falt: 0, pts: 0, fase: "Finalizada", ...dados }).p;
     resetState();
