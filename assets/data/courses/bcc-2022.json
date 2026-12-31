@@ -42,7 +42,7 @@
     ["II", "Semana Nac. de Ciência e Tecnologia – participação (mín. 12 h)", 5, "evento", 20, 4],
     ["II", "Semana Nac. de Ciência e Tecnologia – organização/equipe", 5, "evento", 20, 4],
     ["II", "Visitas técnicas", 2, "evento", 6, 3],
-    ["II", "Atividades culturais e/ou esportivas", 1, "hora", 10, 10],
+    ["II", "Atividades culturais e esportivas", 2, "participação", 10, 5],
     ["II", "Proficiência em língua estrangeira", 20, "certificado", 20, 1],
     ["III", "Projeto de ensino (bolsista ou voluntário)", 25, "projeto", 50, 2],
     ["III", "Certificação tecnológica concluída", 20, "certificado", 20, 1],
@@ -52,7 +52,10 @@
     ["III", "Treinamento de maratona (mais de 80% dos encontros)", 10, "participação", 10, 1],
     ["IV", "Aplicação desenvolvida e implantada", 10, "aplicação", 10, 1],
     ["IV", "ENADE – realização da prova", 10, "prova", 10, 1],
-    ["IV", "POSCOMP – realização da prova", 5, "prova", 5, 1]
+    ["IV", "POSCOMP – realização da prova", 5, "prova", 5, 1],
+    ["IV", "Trabalho voluntário, beneficente ou comunitário", 5, "participação", 10, 2],
+    ["IV", "Responsabilidade ambiental (palestras, campanhas e eventos)", 5, "participação", 10, 2],
+    ["IV", "Diretórios, centros acadêmicos, colegiados, representação de turma, comissões e empresa júnior", 5, "participação", 10, 2]
   ],
   "raw": [
     ["ALP1", "Algoritmos e Programação 1", 1, 4, 0, []],

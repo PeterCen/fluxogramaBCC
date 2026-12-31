@@ -22,10 +22,12 @@ import { KEY, C, hasCourse, buildCourseMap } from "./curriculum.js";
 const AC_MAX_ITEMS = 40;
 
 /**
- * Versão do formato salvo. A 2 mudou o significado de um campo (#78), convertido ao ler um estado antigo:
- * - `tccBase`: "total" era o padrão, e não uma escolha; passa para "obr", a regra do PPC 2022.
+ * Versão do formato salvo. A 2 mudou o significado de dois campos (#78, #81), convertidos ao ler um estado antigo:
+ * - `tccBase`: "total" era o padrão, e não uma escolha; passa para "obr", a regra do PPC 2022;
+ * - `ac[15]` (atividades culturais, BCC 2022): era em horas; passa a ser em participações de 2 h.
  */
 const STATE_VERSION = 2;
+const AC_CULTURAL = 15;
 
 const ESC_MAP = {
     "&": "&amp;",
@@ -201,7 +203,8 @@ export function sanitizeState(raw, curKey = KEY) {
         for (let i = 0; i < AC_MAX_ITEMS; i++) {
             if (raw.ac[i] != null && raw.ac[i] !== "") {
                 const val = clampNum(raw.ac[i], 0, 100, 0);
-                if (val > 0) ac[i] = val;
+                const isHours = isOld && validCur === "nova" && i === AC_CULTURAL;
+                if (val > 0) ac[i] = isHours ? val / 2 : val;
             }
         }
     }

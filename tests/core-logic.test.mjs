@@ -1669,8 +1669,43 @@ test("A liberação do TCC segue o PPC 2022: 75% das disciplinas obrigatórias (
     assert.equal(tccOpen(exato), false, "a base total, opcional, é mais exigente");
 });
 
+test("Estado antigo com atividades culturais em horas é convertido uma única vez (#81)", () => {
+    const antigo = sanitizeState({ version: 1, ac: { 14: 2, 15: 6 } }, "nova");
+    assert.deepEqual(antigo.ac, { 14: 2, 15: 3 }, "6 h de atividades culturais viram 3 participações de 2 h");
+    assert.deepEqual(sanitizeState(antigo, "nova").ac, antigo.ac, "ler de novo não converte outra vez");
+    assert.deepEqual(sanitizeState({ version: 1, ac: { 15: 6 } }, "antiga").ac, { 15: 6 }, "só no PPC 2022");
+});
+
 test("Estado antigo passa a usar a base do TCC do PPC, e a escolha do aluno é mantida (#78)", () => {
     const antigo = sanitizeState({ version: 1, tccBase: "total" }, "nova");
     assert.deepEqual([antigo.version, antigo.tccBase], [2, "obr"], "\"total\" era o padrão antigo");
     assert.equal(sanitizeState({ ...antigo, tccBase: "total" }, "nova").tccBase, "total", "a escolha do aluno é mantida");
+});
+
+test("Atividades complementares têm os itens e valores do Quadro 5 do PPC 2022 (#81)", () => {
+    // [carga unitária, carga máxima], na ordem do Quadro 5
+    const quadro5 = {
+        "Certificação tecnológica": [20, 20], "Aplicação desenvolvida": [10, 10], "ENADE – preparação": [20, 20],
+        "ENADE – realização": [10, 10], "Maratona SBC – classificação": [40, 40], "Maratona SBC – fase regional": [5, 10],
+        "Maratona IFSP": [5, 10], "Ministrante": [5, 10], "Atividades culturais": [2, 10], "Trabalho voluntário": [5, 10],
+        "Responsabilidade ambiental": [5, 10], "Diretórios": [5, 10], "Curso ou palestra": [1, 10],
+        "Iniciação científica": [25, 50], "Projeto de ensino": [25, 50], "Projeto de extensão": [25, 50],
+        "Treinamento de maratona": [10, 10], "Artigo completo em revista internacional": [40, 40],
+        "Artigo completo em revista nacional": [30, 40], "Artigo completo em anais de evento internacional": [40, 40],
+        "Artigo completo em anais de evento nacional": [30, 40], "Resumo em anais": [5, 40], "Proficiência": [20, 20],
+        "POSCOMP": [5, 5], "Semana de Computação – participação": [5, 20], "Semana de Computação – organização": [5, 20],
+        "Semana Nac. de Ciência e Tecnologia – participação": [5, 20],
+        "Semana Nac. de Ciência e Tecnologia – organização": [5, 20], "Visitas técnicas": [2, 6]
+    };
+    const itens = CURS.nova.acItems;
+    assert.equal(itens.length, Object.keys(quadro5).length);
+    for (const [nome, valores] of Object.entries(quadro5)) {
+        const item = itens.filter(i => i[1].startsWith(nome));
+        assert.equal(item.length, 1, nome);
+        assert.deepEqual([item[0][2], item[0][4]], valores, nome);
+        if (!item[0][6]) assert.equal(item[0][5] * item[0][2], item[0][4], `${nome}: unidades até o máximo`);
+    }
+
+    resetState({ ac: { 15: 9, 26: 3, 27: 1, 28: 2 } });
+    assert.equal(acCalc().tot, 10 + 10 + 5 + 10);
 });
