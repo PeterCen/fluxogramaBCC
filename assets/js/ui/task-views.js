@@ -3,8 +3,9 @@
  */
 
 import { C, VALID_TASK_TYPES, TYPE_ICON, TYPE_LABEL, esc, S, taskStatus } from "../state.js";
+import { gradeOutlook } from "../risk.js";
 import { ymd, pd, addDays, dayDiff, dfmt, subjTotals, prioOf, prioLbl } from "../calendar.js";
-import { fmt, $ } from "./common.js";
+import { fmt, outlookLabel, $ } from "./common.js";
 
 export function renderTasksList(plan, today) {
     const T = S.tasks || [];
@@ -157,22 +158,11 @@ export function renderTasksSubjects() {
         const pendingTasks = ts.filter(t => taskStatus(t) === "pendente");
 
         const nota = r.nota;
-        const pts = r.pts;
-        const maxPossivel = Math.round((nota + pts) * 10) / 10;
-
-        let statusTag;
-        let gradeColorClass;
-        if (nota >= 6.0) {
-            statusTag = `<span class="tag g" style="font-weight:600">🎉 Aprovado por nota! (≥ 6.0)</span>`;
-            gradeColorClass = "pass";
-        } else if (maxPossivel >= 6.0) {
-            const need = Math.round((6.0 - nota) * 10) / 10;
-            statusTag = `<span class="tag y" style="font-weight:600">Falta ${esc(fmt(need))} pts para média 6.0</span>`;
-            gradeColorClass = "warn";
-        } else {
-            statusTag = `<span class="tag r" style="font-weight:600">⚠️ Risco: máx. ${esc(fmt(maxPossivel))} (abaixo de 6.0)</span>`;
-            gradeColorClass = "crit";
-        }
+        const pts = r.fase === "Finalizada" ? 0 : r.pts;
+        const maxPossivel = gradeOutlook(r).max;
+        const goal = outlookLabel(r);
+        const statusTag = `<span class="tag ${esc(goal.tag)}" style="font-weight:600">${esc(goal.text)}</span>`;
+        const gradeColorClass = { ok: "pass", aberta: "warn" }[gradeOutlook(r).kind] || "crit";
 
         const pctObt = Math.min(100, Math.max(0, nota * 10));
         const pctPend = Math.min(100 - pctObt, Math.max(0, pts * 10));

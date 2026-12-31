@@ -11,6 +11,9 @@ import { getFinStatus, syncSubjectGrades } from "./risk.js";
 import { ENROLL_STATE, normalizeEnrollOffers } from "./enrollment-core.js";
 import { passedSet } from "./planner.js";
 
+/** Nota máxima do semestre e de uma avaliação. */
+const MAX_GRADE = 10;
+
 let render = () => { };
 
 /** Registra o redesenho da interface chamado por `commit()` (o estado não importa a UI). */
@@ -118,6 +121,16 @@ export function updateCurrent(id, patch) {
     return item;
 }
 
+/**
+ * Lança à mão a nota atual (`field` = 'nota') ou os pontos a receber ('pts'), desvinculando das avaliações.
+ * O semestre vale 10 pontos: os pontos a receber nunca passam do que falta para 10.
+ */
+export function setManualGrade(id, field, value) {
+    const item = updateCurrent(id, { autoGrade: false, [field]: Math.min(MAX_GRADE, Math.max(0, value)) });
+    if (item) item.pts = Math.min(item.pts, Math.round((MAX_GRADE - item.nota) * 100) / 100);
+    return item;
+}
+
 /** Vincula ou desvincula a nota da matéria às avaliações cadastradas. */
 export function toggleGradeLink(id) {
     const item = (S.current || []).find(r => r.id === id);
@@ -138,8 +151,6 @@ export function removeCurrent(id) {
 }
 
 // ---------- ATIVIDADES (PRAZOS) ----------
-
-const MAX_GRADE = 10;
 
 /** Sem avaliações, a nota vinculada não tem mais de onde vir: volta ao valor inicial. */
 function resetGradeWithoutTasks(subj) {

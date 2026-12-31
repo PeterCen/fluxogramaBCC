@@ -6,7 +6,7 @@ import { C, VALID_VIEWS_TR, esc, S, taskStatus } from "../state.js";
 import { ymd, pd, addDays, planTasks } from "../calendar.js";
 import { bindTablist } from "./tabs.js";
 import { renderTasksList, renderTasksSubjects, renderCal } from "./task-views.js";
-import { toast, $ } from "./common.js";
+import { toast, withOutlookNotice, $ } from "./common.js";
 import { commit, saveTask, setTaskStatus, setTaskGrade, setTaskPoints, setTaskEffort, removeTask, setPref } from "../actions.js";
 
 // ---------- ABA: PRAZOS (TAREFAS, PROVAS, NOTAS E CALENDÁRIO) ----------
@@ -180,10 +180,11 @@ export function initTaskEvents() {
         const got = gotVal === "" ? null : Math.max(0, parseFloat(gotVal) || 0);
         const eff = Math.max(0.5, parseFloat($("trEff").value) || 1);
 
-        saveTask({ subj, type, status: statusVal, title, due, pts, got, eff }, editingTaskId);
-
-        resetTaskForm();
-        commit();
+        withOutlookNotice(subj, () => {
+            saveTask({ subj, type, status: statusVal, title, due, pts, got, eff }, editingTaskId);
+            resetTaskForm();
+            commit();
+        });
     };
 
     const handleTaskEvents = e => {
@@ -229,8 +230,10 @@ export function initTaskEvents() {
                 }
                 commit();
             } else if (act === "set-got") {
-                setTaskGrade(id, e.target.value.trim());
-                commit();
+                withOutlookNotice(t.subj, () => {
+                    setTaskGrade(id, e.target.value.trim());
+                    commit();
+                });
             } else if (act === "set-pts") {
                 setTaskPoints(id, Math.max(0, parseFloat(e.target.value) || 0));
                 commit();

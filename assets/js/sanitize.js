@@ -80,7 +80,9 @@ export const fixCur = (r, cMap = C) => {
     const prev = clampInt(r.prev, 0, 1000, defPrev);
     const cum = clampInt(r.cum, 0, 1000, prev);
     const nota = Math.round(clampNum(r.nota, 0, 10, 0) * 100) / 100;
-    const pts = Math.round(clampNum(r.pts, 0, 10, Math.max(0, 10 - nota)) * 100) / 100;
+    // Lançada à mão, a nota mais os pontos a receber não passam de 10 (as vinculadas são recalculadas)
+    const maxPts = r.autoGrade === false ? 10 - nota : 10;
+    const pts = Math.round(Math.min(maxPts, clampNum(r.pts, 0, 10, 10 - nota)) * 100) / 100;
     const defFalt = Math.round((1 - clampNum(r.freq, 0, 100, 100) / 100) * cum);
     const falt = clampInt(r.falt, 0, 1000, defFalt);
     const prio = PRIO.includes(r.prio) ? r.prio : "Auto";

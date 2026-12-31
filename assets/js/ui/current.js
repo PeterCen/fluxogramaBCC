@@ -4,8 +4,8 @@
 
 import { C, ORDER, PRIO, FASE, TAGC, esc, S, taskStatus } from "../state.js";
 import { risk, getFinStatus, sortCur } from "../risk.js";
-import { fmt, optList, toast, $ } from "./common.js";
-import { commit, addCurrent, updateCurrent, toggleGradeLink, removeCurrent } from "../actions.js";
+import { fmt, optList, toast, outlookLabel, withOutlookNotice, $ } from "./common.js";
+import { commit, addCurrent, updateCurrent, setManualGrade, toggleGradeLink, removeCurrent } from "../actions.js";
 
 // ---------- ABA: CURSANDO AGORA / ESTATÍSTICAS ----------
 export function resetCursForm() {
@@ -89,27 +89,19 @@ export function renderCurrent() {
                 `<div class="note">${hasTasks ? "Manual (desvinculada)" : ""}</div>`;
         }
 
-        const maxPossivel = Math.round((r.nota + r.pts) * 10) / 10;
-        const needToPass = Math.round((6 - r.nota) * 10) / 10;
-        let goalStatus;
-        if (r.nota >= 6.0) {
-            goalStatus = `<span style="color:var(--ok)">✓ Meta 6.0 atingida!</span>`;
-        } else if (maxPossivel >= 6.0) {
-            goalStatus = `precisa de ${esc(fmt(needToPass))} de ${esc(fmt(r.pts))}`;
-        } else {
-            goalStatus = `<span style="color:#f87171">máx ${esc(fmt(maxPossivel))} (abaixo de 6)</span>`;
-        }
+        const goal = outlookLabel(r);
+        const goalNote = `<div class="note" data-goal style="color:${esc(goal.color)}">${esc(goal.text)}</div>`;
 
         const ptsColHtml = isLinked
             ? `<div class="mini">` +
             `<input type="number" min="0" max="10" step="0.1" value="${esc(r.pts)}" data-k="pts" class="in-linked" readonly ` +
             `title="Pontos a receber das avaliações pendentes">` +
             `</div>` +
-            `<div class="note">${goalStatus}</div>`
+            goalNote
             : `<div class="mini">` +
             `<input type="number" min="0" max="10" step="0.1" value="${esc(r.pts)}" data-k="pts">` +
             `</div>` +
-            `<div class="note">máx. possível: ${esc(fmt(maxPossivel))}</div>`;
+            goalNote;
 
         const folgaNote = k.folga < 0
             ? "passou " + esc(-k.folga) + " do limite"
@@ -214,15 +206,14 @@ export function initCurrentEvents() {
         const k = e.target.dataset.k;
         if (!tr || !k) return;
         const r = S.current.find(x => x.id === tr.dataset.id);
-        if (k === "nota" || k === "pts") {
-            updateCurrent(r.id, { autoGrade: false });
-        }
-        let v = e.target.type === "number"
+        const v = e.target.type === "number"
             ? Math.max(0, parseFloat(e.target.value) || 0)
             : e.target.value;
-        if ((k === "nota" || k === "pts") && v > 10) {
-            v = 10;
-            toast("Valor máximo é 10.");
+        if (k === "nota" || k === "pts") {
+            withOutlookNotice(r.id, () => setManualGrade(r.id, k, v));
+            if (r[k] < v) toast(k === "nota" ? "Valor máximo é 10." : "Nota atual e pontos a receber somam no máximo 10.");
+            commit();
+            return;
         }
         updateCurrent(r.id, { [k]: v });
         if (k === "fase" && v === "Finalizada") {

@@ -23,6 +23,10 @@ seção [Achados](#achados) e não quebram a suíte.
 `getFinStatus` aplica exatamente estes critérios, e o teste "situação final" cobre as fronteiras
 (6,0; 5,9; 4,0; 3,9; 75% e 72,5%).
 
+Antes do fim do semestre, `gradeOutlook` aplica as mesmas faixas à **nota máxima possível** (nota atual +
+pontos a receber, até 10): abaixo de 6,0 o IFA é obrigatório; abaixo de 4,0, ou com faltas acima do limite,
+nem o IFA é possível.
+
 ## Risco de reprovar (`risk()`)
 
 Com `prev` = aulas previstas (aulas por semana × 19) e `cum` = aulas dadas (matéria nova começa em 0 e o aluno atualiza):

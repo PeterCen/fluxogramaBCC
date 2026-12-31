@@ -182,6 +182,31 @@ test("matéria nova começa com 0 aulas cumpridas pelo card e pelo formulário (
     await expect(linha("ALP1")).toContainText("frequência 90%");
 });
 
+test("avisa que o IFA é obrigatório quando nem a nota máxima chega a 6 (#50)", async ({ page }) => {
+    await abrir(page);
+    await card(page, "COEX").locator('[data-card-act="cur"]').click();
+    await irParaAba(page, "t-cur");
+    const linha = page.locator('#curBody tr[data-id="COEX"]');
+    const preencher = async (campo, valor) => {
+        await linha.locator(`[data-k="${campo}"]`).fill(valor);
+        await linha.locator(`[data-k="${campo}"]`).press("Tab");
+    };
+    const situacao = linha.locator("[data-goal]");
+
+    await preencher("nota", "3");
+    await expect(linha.locator('[data-k="pts"]')).toHaveValue("7");
+    await expect(situacao).toContainText("precisa de 3 de 7");
+    await preencher("pts", "2");
+    await expect(situacao).toContainText("IFA obrigatório: máx. 5");
+    await expect(page.locator("#toast")).toContainText("IFA obrigatório");
+    await preencher("nota", "1");
+    await expect(situacao).toContainText("abaixo do mínimo do IFA");
+
+    await irParaAba(page, "t-tr");
+    await page.locator('.tr-v-btn[data-v="subjects"]').click();
+    await expect(page.locator("#subj-card-COEX")).toContainText("abaixo do mínimo do IFA");
+});
+
 test("rejeita um arquivo JSON que não é um backup", async ({ page }) => {
     await abrir(page);
     await irParaAba(page, "t-cfg");

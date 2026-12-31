@@ -74,6 +74,23 @@ export function getFinStatus(r) {
     return { status: "fail", label: "Reprovada", cls: "r", text: "✕ Reprovada", reason, k };
 }
 
+/**
+ * Até onde a nota ainda pode chegar, supondo nota máxima em tudo o que falta (na 'Finalizada', nada falta):
+ * - 'ok': já tem 6,0;  'aberta': ainda dá para chegar a 6,0;
+ * - 'ifa': não chega mais a 6,0, então o IFA é obrigatório para passar;
+ * - 'faltas': precisaria do IFA, mas passou do limite de faltas; 'sem-ifa': não chega nem a 4,0, mínimo do IFA.
+ */
+export function gradeOutlook(r) {
+    const round = n => Math.round(n * 100) / 100;
+    const max = Math.min(10, round(r.nota + (r.fase === "Finalizada" ? 0 : r.pts)));
+    const need = round(6 - r.nota);
+    let kind = "sem-ifa";
+    if (r.nota >= 6) kind = "ok";
+    else if (max >= 6) kind = "aberta";
+    else if (max >= 4) kind = risk(r).folga < 0 ? "faltas" : "ifa";
+    return { kind, max, need };
+}
+
 /** Indica se a matéria foi finalizada como reprovada: o resultado já é conhecido, não é mais um risco. */
 export const isFailed = r => r.fase === "Finalizada" && getFinStatus(r).status === "fail";
 
