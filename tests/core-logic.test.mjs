@@ -1425,7 +1425,8 @@ test("Arquivo vinculado recebe a última mudança, mesmo feita durante uma grava
             script.persist();
             await Promise.resolve().then(() => { }).then(() => { });
         }
-        await new Promise(resolve => { setTimeout(resolve, 60); });
+        // Espera a última gravação, com limite folgado para máquinas ocupadas
+        for (let i = 0; i < 400 && gravados.at(-1) !== 7; i++) await pausa();
     } finally {
         script.setFileHandle(null);
     }
