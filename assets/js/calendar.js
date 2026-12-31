@@ -106,11 +106,13 @@ export const prioLbl = p =>
  * Planejador guloso diário de estudo:
  * Distribui as horas de esforço (`eff`) das atividades pendentes ao longo dos dias disponíveis
  * até a véspera da entrega, respeitando o limite diário (`S.cap`) e a opção de finais de semana (`S.weekend`).
+ * Atividades de matérias fora de "Cursando agora" (aprovadas ou removidas) não recebem horas.
  */
 export function planTasks() {
     const today = pd(ymd(new Date()));
+    const curIds = new Set((S.current || []).map(r => r.id));
     const pend = (S.tasks || [])
-        .filter(t => taskStatus(t) === "pendente" && t.due)
+        .filter(t => taskStatus(t) === "pendente" && t.due && curIds.has(t.subj))
         .map(t => ({ t, rem: t.eff || 1, start: null, plan: {} }));
 
     const cap = +S.cap || 3;

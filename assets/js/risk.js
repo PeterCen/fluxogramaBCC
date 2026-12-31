@@ -26,7 +26,7 @@ export function risk(r) {
     const prev = Math.max(r.prev, r.cum);
     const limit = Math.floor(prev * 0.25);
     const folga = limit - r.falt;
-    const freq = cum ? ((cum - r.falt) / cum) * 100 : 100;
+    const freq = cum ? Math.max(0, (cum - r.falt) / cum) * 100 : 100;
     const esp = cum ? (r.falt / cum) * Math.max(0, prev - cum) * 0.6 : 0;
 
     const pF = folga < 0

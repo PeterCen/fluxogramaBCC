@@ -41,8 +41,22 @@ function moveToPassed(ids) {
     const P = new Set([...S.passed, ...ids]);
     const removed = (S.current || []).filter(r => P.has(r.id)).map(r => r.id);
     S.passed = [...P];
-    S.current = (S.current || []).filter(r => !P.has(r.id));
+    leaveCurrent(P);
     return removed;
+}
+
+/**
+ * Tira as matérias (Set de ids) de "Cursando agora", da grade de Horários e do filtro de Prazos.
+ * As salas anotadas e as atividades são mantidas; `planTasks` ignora as de matérias fora de curso.
+ */
+function leaveCurrent(ids) {
+    S.current = (S.current || []).filter(r => !ids.has(r.id));
+    for (const [slot, cell] of Object.entries(S.hor.cells)) {
+        if (!ids.has(cell.id)) continue;
+        if (cell.sala) cell.id = "";
+        else delete S.hor.cells[slot];
+    }
+    if (ids.has(S.trFilterSubj)) S.trFilterSubj = "";
 }
 
 /** Marca a disciplina como aprovada, junto com todos os seus pré-requisitos (ver `moveToPassed`). */
@@ -116,7 +130,7 @@ export function removeCurrent(id) {
     const item = (S.current || []).find(r => r.id === id);
     const fin = item && item.fase === "Finalizada" ? getFinStatus(item) : null;
     if (fin && fin.status === "pass") approve(id);
-    S.current = (S.current || []).filter(r => r.id !== id);
+    leaveCurrent(new Set([id]));
     return { item, fin };
 }
 
@@ -160,10 +174,14 @@ export function saveTask({ subj, type, status, title, due, pts, got, eff }, edit
     }
 }
 
-/** Altera o status da atividade, ajustando a nota e a marcação de concluída. */
+/**
+ * Altera o status da atividade, ajustando a nota e a marcação de concluída, e a retorna.
+ * Como em `saveTask`, sem nota lançada 'avaliada' vira 'avaliando'.
+ */
 export function setTaskStatus(id, status) {
     const t = findTask(id);
-    if (!t) return;
+    if (!t) return undefined;
+    if (status === "avaliada" && t.got == null) status = "avaliando";
     t.status = status;
     if (status === "pendente") {
         t.done = false;
@@ -174,6 +192,7 @@ export function setTaskStatus(id, status) {
     } else if (status === "avaliada") {
         t.done = true;
     }
+    return t;
 }
 
 /** Lança a nota obtida a partir do texto digitado; texto vazio remove a nota. */

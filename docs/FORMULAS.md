@@ -18,7 +18,7 @@ seção [Achados](#achados) e não quebram a suíte.
 | Sujeito ao IFA: nota final de 4,0 a 5,9 e frequência ≥ 75% | PPC |
 | Retido: frequência < 75%, ou nota final < 4,0 | PPC |
 | No IFA, aprova com 6,0 nele, e a nota registrada é a maior entre o semestre e o IFA | PPC |
-| Frequência = (aulas dadas − faltas) / aulas dadas; sem aulas dadas, 100% | PPC (aulas *dadas*) |
+| Frequência = (aulas dadas − faltas) / aulas dadas; sem aulas dadas, 100%; com mais faltas do que aulas, 0% | PPC (aulas *dadas*) |
 
 `getFinStatus` aplica exatamente estes critérios, e o teste "situação final" cobre as fronteiras
 (6,0; 5,9; 4,0; 3,9; 75% e 72,5%).
@@ -113,7 +113,7 @@ amostragem não é um problema.
 | Folga = dias até o prazo − horas restantes / horas por dia | App |
 | Urgência = 100 se folga ≤ 0, senão `100 / (1 + folga/3)` | App |
 | Prioridade = `0,55 × importância + 0,45 × urgência`; Crítica ≥ 70, Alta ≥ 50, Média ≥ 30 | App |
-| Distribuição diária: ordem de prioridade, até o limite de horas por dia, terminando na véspera do prazo | App |
+| Distribuição diária: ordem de prioridade, até o limite de horas por dia, terminando na véspera do prazo, só para matérias em "Cursando agora" | App |
 
 A urgência é contínua na fronteira (folga 0 dá 100 pelos dois lados), e os exemplos calculados à mão estão
 nos testes (importância 64 e 96, urgência 42,857 e 75, prioridade 54,486).
