@@ -22,7 +22,7 @@ import {
     hasCourse
 } from "./state.js";
 import { entryFromRaw } from "./curriculum.js";
-import { passedSet, simulate } from "./planner.js";
+import { passedSet, MAX_TERMS, simulate } from "./planner.js";
 import { addCurrent } from "./actions.js";
 
 /**
@@ -207,7 +207,7 @@ export function getCourseSlots(courseId) {
 export function calcGraduationImpact(courseId, passed = passedSet(), options = {}) {
     const base = { passed, maxLoad: options.maxLoad, respectParity: options.respectParity };
     // Sem plano possível (`Infinity`), o limite do planejador evita somar infinitos.
-    const terms = result => (Number.isFinite(result.n) ? result.n : 60);
+    const terms = result => (Number.isFinite(result.n) ? result.n : MAX_TERMS);
 
     const normalTerms = terms(simulate(0, 0, {}, base));
     const deferredTerms = terms(simulate(0, 0, {}, { ...base, deferId: courseId }));

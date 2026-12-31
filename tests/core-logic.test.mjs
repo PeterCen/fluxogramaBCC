@@ -364,6 +364,21 @@ test("Planejador guloso: diferença entre mode=0 (otimista) e mode=1 (reprova ri
     assert.ok(simMode1.terms[0].taken.includes("TCC2"));
 });
 
+test("A previsão é finita nas configurações mais extremas (#86)", () => {
+    try {
+        for (const curso of Object.keys(CURS)) {
+            switchCourse(curso);
+            for (const startHalf of [1, 2]) {
+                setState({ ...defaultState(curso), startYear: 2026, startHalf, maxLoad: 3, failRate: 60 });
+                const { med, p90 } = monte(0.6);
+                assert.ok(Number.isFinite(p90) && p90 >= med && med >= simulate(0, 0).n, `${curso}: ${med} e ${p90}`);
+            }
+        }
+    } finally {
+        switchCourse("nova");
+    }
+});
+
 test("O plano mínimo considera a oferta par/ímpar e a carga que libera o TCC (#85)", () => {
     // Situação em que a regra anterior dava 9 semestres, embora houvesse um plano de 8
     resetState({

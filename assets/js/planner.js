@@ -23,6 +23,9 @@ import {
 } from "./state.js";
 import { riskMap, acH, getFinStatus, isFailed } from "./risk.js";
 
+/** Limite de semestres simulados: folgado até para 3 disciplinas por semestre com 60% de falha. */
+export const MAX_TERMS = 200;
+
 /** Retorna a paridade (1 = ímpar/1º sem, 2 = par/2º sem) do k-ésimo semestre futuro. */
 export const half = k => ((S.startHalf - 1 + k) % 2) + 1;
 
@@ -196,7 +199,7 @@ export function simulate(fail, mode = 0, rm = riskMap(), opts = {}) {
     const isElective = id => Number(C[id].kind === "el");
     let k = 0;
 
-    while (pending.size && k < 60) {
+    while (pending.size && k < MAX_TERMS) {
         const par = half(k);
         const estOpen = estMinH <= 0 || doneH(passed) >= estMinH;
         const candidates = [...pending].filter(id => {

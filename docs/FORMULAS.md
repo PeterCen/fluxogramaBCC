@@ -55,6 +55,7 @@ Prioridade automática: Alta quando o risco está entre 15% e 75%, senão Baixa 
 | Elemento | Regra | Origem |
 |---|---|---|
 | Horas de uma disciplina | `aulas × 19 semanas × 50 min / 60` | PPC (confere com a matriz oficial, ver abaixo) |
+| Limite da simulação | 200 semestres (`MAX_TERMS`), só para interromper um plano impossível | App |
 | Prazo máximo | 16 semestres (o dobro dos 8 previstos) | PPC (Organização Didática, art. 199) |
 | Oferta | 1º semestre do ano oferece os semestres ímpares, e o 2º os pares; eletivas todo semestre | App |
 | Escolha das matérias | caminho crítico: maior cadeia em semestres (`chainTerms`; com par/ímpar, duas seguidas da mesma paridade custam 2), depois obrigatórias antes de eletivas e maior carga; até `maxLoad` por semestre | App |
