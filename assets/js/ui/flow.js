@@ -6,7 +6,7 @@ import { CUR, C, ORDER, HEADS, colOf, anc, desc, esc, hasCourse, S } from "../st
 import { risk, getFinStatus } from "../risk.js";
 import { label, passedSet } from "../planner.js";
 import { renderFlowInspect, renderFlowFallback } from "./flow-panels.js";
-import { $ } from "./common.js";
+import { $, toastRemovedFromCurrent } from "./common.js";
 import { commit, approve, unapprove, toggleElective, addCurrent, updateCurrent, removeCurrent } from "../actions.js";
 
 // ---------- LAYOUT E INTERAÇÃO DO FLUXOGRAMA ----------
@@ -292,7 +292,7 @@ export function toggle(id) {
         return;
     }
     if (S.passed.includes(id)) unapprove(id);
-    else approve(id);
+    else toastRemovedFromCurrent(approve(id));
     commit();
 }
 

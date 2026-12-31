@@ -63,7 +63,7 @@ Regras para mudanças:
   - **Navegação por Teclado nos Cards**: cada card possui `tabindex="0"`, `role="button"`, `aria-pressed`, navegação espacial entre colunas/linhas com as setas direcionais e atalhos (`Enter`/`Espaço` para ação principal, `C` para cursando, `I` para inspecionar pré-requisitos, `S` para eletiva, `Esc` para fechar inspeção).
   - **Fallback em Lista Responsiva por Semestre (`#flowFallback`) e `<noscript>`**: visão alternativa em lista por semestre (ativada automaticamente em telas pequenas `<= 700px` ou alternável a qualquer momento na barra do fluxograma) com pré-requisitos e dependentes explícitos em texto e botões de 1 toque, além de fallback `<noscript>` com links diretos para os PDFs dos PPCs.
   - Cores: aprovada (verde), disponível (azul), bloqueada (cinza); disciplinas de extensão com faixa rosa.
-- **Checkpoint de aprovação**: clicar numa disciplina marca/desmarca "aprovada"; desmarcar remove as dependentes. Duplo clique marca como "cursando agora". Há atalho "marcar tudo até o semestre N".
+- **Checkpoint de aprovação**: clicar numa disciplina marca/desmarca "aprovada"; desmarcar remove as dependentes. Matéria aprovada (e pré-requisito aprovado em cascata) sai de "Cursando agora". Duplo clique marca como "cursando agora". Há atalho "marcar tudo até o semestre N".
 - **Estimativa de tempo para concluir**:
   - Oferta par/ímpar: 1º semestre do ano oferece semestres 1, 3, 5 e 7; o 2º oferece 2, 4, 6 e 8 (pode ser desligado).
   - Planejador guloso que prioriza disciplinas que liberam a maior cadeia (caminho crítico), com limite de disciplinas por semestre.
@@ -155,4 +155,3 @@ Para garantir qualidade, acessibilidade e impedir regressões ou vulnerabilidade
 - Exportar o plano em PDF/imagem; modo claro.
 - Trabalhos e Provas: arrastar atividades no calendário; dividir provas em blocos de estudo; lembretes de prazo.
 - Regra das eletivas "a partir do 5º semestre" e outras restrições do PPC ainda não modeladas.
-# petercen.github.io

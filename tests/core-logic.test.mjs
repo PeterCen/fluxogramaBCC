@@ -364,6 +364,29 @@ test("Planejador guloso: diferença entre mode=0 (otimista) e mode=1 (reprova ri
     assert.ok(simMode1.terms[0].taken.includes("TCC2"));
 });
 
+test("Matéria finalizada como reprovada volta ao plano em todos os cenários", () => {
+    // Falta só APRM (8º semestre, par), finalizada com nota 1; os 9 pontos restantes não contam mais
+    const cenario = fase => resetState({
+        startHalf: 2,
+        failRate: 0,
+        acDone: true,
+        passed: ORDER.filter(id => id !== "APRM" && C[id].kind !== "op"),
+        current: [{ id: "APRM", nota: 1, pts: 9, fase }]
+    });
+
+    cenario("Finalizada");
+    assert.equal(script.riskMap().APRM, 1, "a reprovação já aconteceu");
+    for (const mode of [0, 1, 2]) {
+        assert.deepEqual(simulate(0, mode).terms.map(t => t.taken), [["APRM"]], `mode ${mode}`);
+    }
+    assert.deepEqual(monte(0), { med: 1, p90: 1 });
+
+    // Ainda em andamento, o cenário otimista continua supondo a aprovação
+    cenario("Consumindo");
+    assert.equal(simulate(0, 0).n, 0);
+    assert.ok(script.riskMap().APRM < 0.5);
+});
+
 test("Planejador guloso: curso 100% concluído retorna 0 semestres restantes", () => {
     const allRequired = [...OBR, "TPRO", "INFR", "TCC1", "TCC2"];
     resetState({ passed: allRequired, acDone: true });
@@ -1009,6 +1032,38 @@ test("Ações de Cursando agora", () => {
     assert.deepEqual(getState().passed, [], "reprovada não entra no histórico");
 });
 
+test("Matéria aprovada sai de \"Cursando agora\" (#73)", () => {
+    const emCurso = () => getState().current.map(r => r.id);
+
+    // Aprovação direta: só a matéria aprovada sai
+    resetState({ current: [{ id: "ALP1", nota: 5 }, { id: "COEX" }] });
+    assert.deepEqual(actions.approve("ALP1"), ["ALP1"], "retorna as que saíram de Cursando agora");
+    assert.deepEqual(emCurso(), ["COEX"]);
+    assert.deepEqual(actions.approve("ALP1"), [], "aprovar de novo não tira mais nada");
+
+    // Em cascata: os pré-requisitos em curso saem junto
+    resetState({ current: [{ id: "ALP1" }, { id: "ALP2" }, { id: "COEX" }] });
+    assert.deepEqual(actions.approve("ALP2").sort(), ["ALP1", "ALP2"]);
+    assert.deepEqual(emCurso(), ["COEX"]);
+
+    // Checkpoint rápido
+    resetState({ current: [{ id: "ALP1" }, { id: "ALP2" }] });
+    assert.deepEqual(actions.approveUpToSemester(1), ["ALP1"]);
+    assert.deepEqual(emCurso(), ["ALP2"]);
+
+    // Estado salvo com a matéria nas duas listas é corrigido ao carregar
+    const salvo = sanitizeState({ passed: ["ALP1"], current: [{ id: "ALP1" }, { id: "ALP2" }] }, "nova");
+    assert.deepEqual(salvo.passed, ["ALP1"]);
+    assert.deepEqual(salvo.current.map(r => r.id), ["ALP2"]);
+});
+
+test("Todas as prioridades manuais sobrevivem ao recarregar", () => {
+    for (const prio of script.PRIO) {
+        assert.equal(sanitizeState({ current: [{ id: "ALP1", prio }] }, "nova").current[0].prio, prio);
+    }
+    assert.equal(fixCur({ id: "ALP1", prio: "inválida" }).prio, "Auto");
+});
+
 test("Ações de atividades (Prazos)", () => {
     resetState({ current: [{ id: "ALP2" }] });
     const base = { subj: "ALP2", type: "prova", title: "P1", due: "2026-12-10", pts: 4, eff: 3 };
@@ -1036,6 +1091,59 @@ test("Ações de atividades (Prazos)", () => {
 
     actions.removeTask(task().id);
     assert.deepEqual(getState().tasks, []);
+});
+
+test("Nota vinculada acompanha a exclusão e a troca de matéria das avaliações", () => {
+    const nota = id => {
+        syncSubjectGrades();
+        const { nota: n, pts } = getState().current.find(r => r.id === id);
+        return [n, pts];
+    };
+    const prova = { type: "prova", status: "avaliada", title: "P1", due: "2026-12-20", pts: 5, got: 4, eff: 1 };
+
+    resetState({ current: [{ id: "ALP1" }, { id: "COEX" }] });
+    actions.saveTask({ ...prova, subj: "ALP1" });
+    const { id } = getState().tasks[0];
+    assert.deepEqual(nota("ALP1"), [4, 5]);
+    actions.saveTask({ ...prova, subj: "COEX" }, id);
+    assert.deepEqual([nota("ALP1"), nota("COEX")], [[0, 10], [4, 5]]);
+    actions.removeTask(id);
+    assert.deepEqual(nota("COEX"), [0, 10]);
+
+    // Nota manual (desvinculada) não é apagada
+    actions.saveTask({ ...prova, subj: "ALP1" });
+    actions.updateCurrent("ALP1", { autoGrade: false, nota: 7, pts: 3 });
+    actions.removeTask(getState().tasks[0].id);
+    assert.deepEqual(nota("ALP1"), [7, 3]);
+});
+
+test("Notas de avaliações ficam entre 0 e 10", () => {
+    resetState({ current: [{ id: "ALP1" }] });
+    actions.saveTask({ subj: "ALP1", type: "prova", status: "pendente", title: "P1", due: "", pts: 10, got: 12, eff: 1 });
+    const [t] = getState().tasks;
+    assert.equal(t.got, 10);
+    actions.setTaskGrade(t.id, "55");
+    assert.equal(t.got, 10);
+    actions.saveTask({ subj: "ALP1", type: "prova", status: "avaliada", title: "Extra", due: "", pts: 1, got: 1, eff: 1 });
+    syncSubjectGrades();
+    assert.equal(getState().current[0].nota, 10, "a soma das notas não passa de 10");
+});
+
+test("Linhas da lista de Prazos têm as tags fechadas", () => {
+    resetState({
+        current: [{ id: "ALP1" }],
+        trFilterStatus: "all",
+        tasks: ["pendente", "avaliando", "avaliada"].map(status => (
+            { subj: "ALP1", title: status, status, got: status === "avaliada" ? 2 : null, due: "2026-12-20" }
+        ))
+    });
+    actions.commit();
+    const html = getMockEl("trListBody").innerHTML;
+    for (const tag of ["tr", "td", "select", "option", "div", "span", "button"]) {
+        const abre = html.match(new RegExp(`<${tag}[ >]`, "g")).length;
+        assert.equal(html.split(`</${tag}>`).length - 1, abre, `<${tag}>`);
+    }
+    assert.equal(html.match(/<td[ >]/g).length, 3 * 8, "8 colunas por linha, como no cabeçalho");
 });
 
 test("Ações de Horários e Atividades Complementares", () => {
@@ -1178,6 +1286,31 @@ test("clearProgress apaga todo o progresso da grade e mantém as configurações
         assert.deepEqual(depois[campo], valor, `${campo} deve ser mantido`);
     }
     assert.equal(ENROLL_STATE.analysisRun, false, "a análise da inscrição é descartada");
+});
+
+test("Arquivo vinculado recebe a última mudança, mesmo feita durante uma gravação", async () => {
+    resetState();
+    const gravados = [];
+    const pausa = () => new Promise(resolve => { setTimeout(resolve, 5); });
+    script.setFileHandle({
+        name: "estado.json",
+        createWritable: async () => ({
+            async write(txt) { await pausa(); gravados.push(JSON.parse(txt).maxLoad); },
+            async close() { }
+        })
+    });
+    try {
+        for (const maxLoad of [5, 6, 7]) {
+            actions.setPref("maxLoad", maxLoad);
+            script.persist();
+            await Promise.resolve().then(() => { }).then(() => { });
+        }
+        await new Promise(resolve => { setTimeout(resolve, 60); });
+    } finally {
+        script.setFileHandle(null);
+    }
+    assert.equal(gravados.at(-1), 7);
+    assert.ok(gravados.length <= 2, "mudanças seguidas são reunidas em uma única gravação");
 });
 
 // ============================================================================

@@ -54,6 +54,7 @@ Prioridade automática: Alta quando o risco está entre 15% e 75%, senão Baixa 
 | Oferta | 1º semestre do ano oferece os semestres ímpares, e o 2º os pares; eletivas todo semestre | App |
 | Escolha das matérias | caminho crítico: maior `depth` primeiro, depois menor semestre; até `maxLoad` por semestre | App |
 | Matérias em curso | assumidas aprovadas (cenário mínimo), ou reprovadas se risco ≥ 50% | App |
+| Matéria finalizada como reprovada | volta ao plano em todos os cenários, inclusive no Monte Carlo | derivado da situação final |
 | TCC 1, PPC 2022 | libera com 75% da carga (base configurável) | PPC fala em "75% das disciplinas obrigatórias" (achado 1) |
 | TCC, PPC 2018 | libera se as disciplinas restantes couberem em 2 semestres (`restantes ≤ 2 × maxLoad`) | PPC, de forma aproximada (achado 6) |
 | TCC 2 | exige o TCC 1 | Matriz do curso (pré-requisito) |

@@ -33,12 +33,21 @@ export function commit() {
 
 // ---------- APROVADAS E ELETIVAS ----------
 
-/** Marca a disciplina como aprovada, junto com todos os seus pré-requisitos. */
-export function approve(id) {
-    const P = new Set(S.passed);
-    P.add(id);
-    anc(id).forEach(x => P.add(x));
+/**
+ * Põe as disciplinas no histórico e as tira de "Cursando agora": uma matéria não fica nas duas listas.
+ * Retorna os ids que saíram de "Cursando agora".
+ */
+function moveToPassed(ids) {
+    const P = new Set([...S.passed, ...ids]);
+    const removed = (S.current || []).filter(r => P.has(r.id)).map(r => r.id);
     S.passed = [...P];
+    S.current = (S.current || []).filter(r => !P.has(r.id));
+    return removed;
+}
+
+/** Marca a disciplina como aprovada, junto com todos os seus pré-requisitos (ver `moveToPassed`). */
+export function approve(id) {
+    return moveToPassed([id, ...anc(id)]);
 }
 
 /** Desmarca a aprovação da disciplina e de todas as que dependem dela. */
@@ -49,11 +58,9 @@ export function unapprove(id) {
     S.passed = [...P];
 }
 
-/** Marca como aprovadas as obrigatórias e estágios até o semestre `n`. */
+/** Marca como aprovadas as obrigatórias e estágios até o semestre `n` (ver `moveToPassed`). */
 export function approveUpToSemester(n) {
-    const P = new Set(S.passed);
-    OBR.concat(EST).filter(i => C[i].sem <= n).forEach(i => P.add(i));
-    S.passed = [...P];
+    return moveToPassed(OBR.concat(EST).filter(i => C[i].sem <= n));
 }
 
 /** Alterna a escolha manual de uma disciplina eletiva (★). */
@@ -115,6 +122,16 @@ export function removeCurrent(id) {
 
 // ---------- ATIVIDADES (PRAZOS) ----------
 
+const MAX_GRADE = 10;
+
+/** Sem avaliações, a nota vinculada não tem mais de onde vir: volta ao valor inicial. */
+function resetGradeWithoutTasks(subj) {
+    const item = (S.current || []).find(r => r.id === subj);
+    if (item && item.autoGrade !== false && !S.tasks.some(t => t.subj === subj)) {
+        Object.assign(item, { nota: 0, pts: MAX_GRADE });
+    }
+}
+
 const findTask = id => (S.tasks || []).find(t => t.id === id);
 
 /**
@@ -123,14 +140,20 @@ const findTask = id => (S.tasks || []).find(t => t.id === id);
  */
 export function saveTask({ subj, type, status, title, due, pts, got, eff }, editingId = null) {
     let st = status;
-    if (got !== null) st = "avaliada";
-    else if (st === "avaliada") st = "avaliando";
+    if (got !== null) {
+        got = Math.min(MAX_GRADE, got);
+        st = "avaliada";
+    } else if (st === "avaliada") st = "avaliando";
     const done = st === "avaliando" || st === "avaliada";
     const fields = { subj, type, status: st, title, due, pts, got, eff, done };
 
     if (editingId) {
         const t = findTask(editingId);
-        if (t) Object.assign(t, fields);
+        if (t) {
+            const previousSubj = t.subj;
+            Object.assign(t, fields);
+            resetGradeWithoutTasks(previousSubj);
+        }
     } else {
         const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         S.tasks.push({ id, ...fields });
@@ -161,7 +184,7 @@ export function setTaskGrade(id, text) {
         t.got = null;
         if (t.status === "avaliada") t.status = "avaliando";
     } else {
-        t.got = Math.max(0, parseFloat(text) || 0);
+        t.got = Math.min(MAX_GRADE, Math.max(0, parseFloat(text) || 0));
         t.status = "avaliada";
         t.done = true;
     }
@@ -181,7 +204,9 @@ export function setTaskEffort(id, eff) {
 
 /** Exclui a atividade. */
 export function removeTask(id) {
-    S.tasks = (S.tasks || []).filter(t => t.id !== id);
+    const t = findTask(id);
+    S.tasks = (S.tasks || []).filter(x => x.id !== id);
+    if (t) resetGradeWithoutTasks(t.subj);
 }
 
 // ---------- HORÁRIOS ----------

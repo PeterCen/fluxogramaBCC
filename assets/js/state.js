@@ -65,6 +65,29 @@ let fileHandle = null;
 export const getFileHandle = () => fileHandle;
 export const setFileHandle = fh => { fileHandle = fh; };
 
+let writing = false;
+let writeAgain = false;
+
+/** Grava `S` no arquivo vinculado. Mudanças feitas durante uma gravação são gravadas logo depois dela. */
+function writeLinkedFile() {
+    if (!fileHandle) return;
+    if (writing) {
+        writeAgain = true;
+        return;
+    }
+    writing = true;
+    fileHandle.createWritable()
+        .then(w => w.write(JSON.stringify(S, null, 2)).then(() => w.close()))
+        .catch(() => { })
+        .finally(() => {
+            writing = false;
+            if (writeAgain) {
+                writeAgain = false;
+                writeLinkedFile();
+            }
+        });
+}
+
 /** Salva o estado atual no localStorage e sincroniza com o arquivo JSON vinculado (se houver). */
 export function persist() {
     S.savedAt = new Date().toISOString();
@@ -76,11 +99,5 @@ export function persist() {
         const linked = fileHandle ? " · arquivo vinculado: " + fileHandle.name : "";
         infoEl.textContent = "Autosave no navegador: " + new Date().toLocaleTimeString() + linked;
     }
-    if (fileHandle && !persist.busy) {
-        persist.busy = true;
-        fileHandle.createWritable()
-            .then(w => w.write(JSON.stringify(S, null, 2)).then(() => w.close()))
-            .catch(() => { })
-            .finally(() => { persist.busy = false; });
-    }
+    writeLinkedFile();
 }

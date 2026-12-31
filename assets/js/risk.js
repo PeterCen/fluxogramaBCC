@@ -74,11 +74,14 @@ export function getFinStatus(r) {
     return { status: "fail", label: "Reprovada", cls: "r", text: "✕ Reprovada", reason, k };
 }
 
+/** Indica se a matéria foi finalizada como reprovada: o resultado já é conhecido, não é mais um risco. */
+export const isFailed = r => r.fase === "Finalizada" && getFinStatus(r).status === "fail";
+
 /** Retorna um mapa `{ [idDisciplina]: probabilidadeDeReprovar }` para todas as disciplinas em curso. */
 export const riskMap = () => {
     const map = {};
     (S.current || []).forEach(r => {
-        map[r.id] = risk(r).p;
+        map[r.id] = isFailed(r) ? 1 : risk(r).p;
     });
     return map;
 };
@@ -130,7 +133,7 @@ export function syncSubjectGrades() {
         const sumGradedPts = graded.reduce((acc, t) => acc + (parseFloat(t.pts) || 0), 0);
         const sumPendingPts = pendingOrEvaluating.reduce((acc, t) => acc + (parseFloat(t.pts) || 0), 0);
 
-        r.nota = Math.round(sumGot * 100) / 100;
+        r.nota = Math.min(10, Math.round(sumGot * 100) / 100);
 
         if (pendingOrEvaluating.length > 0) {
             r.pts = Math.round(Math.max(sumPendingPts, 10 - sumGradedPts) * 100) / 100;

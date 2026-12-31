@@ -43,6 +43,23 @@ test("aprovar uma disciplina aprova os pré-requisitos e persiste ao recarregar"
     await expect(card(page, "ALP2")).not.toHaveClass(/passed/);
 });
 
+test("aprovar pelo fluxograma tira de \"Cursando agora\" a matéria e os pré-requisitos", async ({ page }) => {
+    await abrir(page);
+    for (const id of ["ALP1", "ALP2", "COEX"]) {
+        await card(page, id).locator('[data-card-act="cur"]').click();
+    }
+    await expect(page.locator("#curBody tr")).toHaveCount(3);
+
+    await card(page, "ALP2").click();
+    await expect(page.locator("#toast")).toContainText("Cursando agora");
+    await expect(page.locator("#curBody tr")).toHaveCount(1);
+    await expect(page.locator('#curBody tr[data-id="COEX"]')).toHaveCount(1);
+
+    await page.reload();
+    await expect(card(page, "ALP2")).toHaveClass(/passed/);
+    await expect(page.locator("#curBody tr")).toHaveCount(1);
+});
+
 test("cadastra uma matéria em curso e uma atividade, e mantém ao recarregar", async ({ page }) => {
     await abrir(page);
     await irParaAba(page, "t-cur");
