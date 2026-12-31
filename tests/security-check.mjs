@@ -501,7 +501,7 @@ assert.equal(typeof clean.respectParity, "boolean");
 assert.equal(typeof clean.acDone, "boolean");
 assert.equal(clean.expect, 30);
 assert.equal(clean.scen, 0);
-assert.equal(clean.tccBase, "total");
+assert.equal(clean.tccBase, "obr");
 assert.equal(clean.curSort, "add");
 
 // Verifica matéria em curso sanitizada

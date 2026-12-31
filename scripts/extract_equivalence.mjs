@@ -48,10 +48,10 @@ console.log(`   • Coordenador: ${data.metadata.coordinator}`);
 console.log(`   • SUAP: ${data.metadata.suapCode} · Autenticação: ${data.metadata.authCode}`);
 console.log(`   • Origem: ${data.metadata.sourcePdf}`);
 
-// 1. Valida Antiga -> Nova (67 disciplinas)
+// 1. Valida Antiga -> Nova (65 disciplinas, sem o TCC)
 console.log(`\n🔍 Verificando mapeamento: Grade Antiga (2018) -> Grade Nova (2022/2023)...`);
-if (!Array.isArray(data.antigaParaNova) || data.antigaParaNova.length !== 67) {
-    throw new Error(`antigaParaNova deve conter exatamente 67 disciplinas (encontrado: ${data.antigaParaNova?.length})`);
+if (!Array.isArray(data.antigaParaNova) || data.antigaParaNova.length !== 65) {
+    throw new Error(`antigaParaNova deve conter exatamente 65 disciplinas (encontrado: ${data.antigaParaNova?.length})`);
 }
 
 let countEquiv18 = 0;
@@ -72,12 +72,12 @@ for (const item of data.antigaParaNova) {
         }
     }
 }
-console.log(`  ✅ 67 disciplinas verificadas: ${countEquiv18} equivalentes + ${countNoEquiv18} sem correspondência.`);
+console.log(`  ✅ 65 disciplinas verificadas: ${countEquiv18} equivalentes + ${countNoEquiv18} sem correspondência.`);
 
-// 2. Valida Nova -> Antiga (65 disciplinas)
+// 2. Valida Nova -> Antiga (63 disciplinas, sem o TCC)
 console.log(`\n🔍 Verificando mapeamento: Grade Nova (2022/2023) -> Grade Antiga (2018)...`);
-if (!Array.isArray(data.novaParaAntiga) || data.novaParaAntiga.length !== 65) {
-    throw new Error(`novaParaAntiga deve conter exatamente 65 disciplinas (encontrado: ${data.novaParaAntiga?.length})`);
+if (!Array.isArray(data.novaParaAntiga) || data.novaParaAntiga.length !== 63) {
+    throw new Error(`novaParaAntiga deve conter exatamente 63 disciplinas (encontrado: ${data.novaParaAntiga?.length})`);
 }
 
 let countEquiv22 = 0;
@@ -98,6 +98,6 @@ for (const item of data.novaParaAntiga) {
         }
     }
 }
-console.log(`  ✅ 65 disciplinas verificadas: ${countEquiv22} equivalentes + ${countNoEquiv22} sem correspondência (disciplinas novas/extensão).`);
+console.log(`  ✅ 63 disciplinas verificadas: ${countEquiv22} equivalentes + ${countNoEquiv22} sem correspondência (disciplinas novas/extensão).`);
 
 console.log("\n🎉 Matriz de equivalência 100% íntegra e alinhada com as matrizes dos PPCs!\n");

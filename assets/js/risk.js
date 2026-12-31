@@ -17,6 +17,7 @@ export const sig = x => 1 / (1 + Math.exp(-x));
  * Calcula métricas de frequência, limite de faltas e probabilidade estimada de reprovação.
  *
  * - Faltas (pF): limite de 25% das aulas previstas, projetando 60% do ritmo atual nas aulas restantes.
+ *   É 0 quando nem faltar a todas as aulas restantes passaria do limite.
  * - Nota (pN): compara a proporção de pontos necessária para atingir média 6.0 com a expectativa S.expect.
  *   Se a nota máxima possível (nota + pts) for >= 4.0, a elegibilidade à IFA reduz pN em 25%.
  * - Risco combinado (p): 1 - (1 - pF) * (1 - pN).
@@ -27,11 +28,14 @@ export function risk(r) {
     const limit = Math.floor(prev * 0.25);
     const folga = limit - r.falt;
     const freq = cum ? Math.max(0, (cum - r.falt) / cum) * 100 : 100;
-    const esp = cum ? (r.falt / cum) * Math.max(0, prev - cum) * 0.6 : 0;
+    const rest = prev - cum;
+    const esp = cum ? (r.falt / cum) * rest * 0.6 : 0;
 
     const pF = folga < 0
         ? 1
-        : sig((esp - folga - 0.5) / Math.max(1.2, 0.5 * Math.sqrt(esp + 1)));
+        : rest <= folga
+            ? 0
+            : sig((esp - folga - 0.5) / Math.max(1.2, 0.5 * Math.sqrt(esp + 1)));
 
     const need = 6 - r.nota;
     let pN = need <= 0

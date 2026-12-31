@@ -207,6 +207,24 @@ test("avisa que o IFA é obrigatório quando nem a nota máxima chega a 6 (#50)"
     await expect(page.locator("#subj-card-COEX")).toContainText("abaixo do mínimo do IFA");
 });
 
+test("a migração de grade avisa que o TCC não consta da matriz oficial e não o leva (#80)", async ({ page }) => {
+    await abrir(page);
+    await card(page, "ALP1").click();
+    await card(page, "TCC1").click();
+    await expect(card(page, "TCC1")).toHaveClass(/passed/);
+
+    await irParaAba(page, "t-equiv");
+    await expect(page.locator("#equivBody")).not.toContainText("TCC");
+    let mensagem = "";
+    page.once("dialog", d => { mensagem = d.message(); return d.accept(); });
+    await page.locator("#btnApplyEquiv").click();
+
+    await expect(page.locator("#curSw")).toHaveValue("antiga");
+    expect(mensagem).toContain("O TCC não consta da matriz oficial");
+    await expect(card(page, "AP1C1")).toHaveClass(/passed/);
+    await expect(card(page, "TCC1")).not.toHaveClass(/passed/);
+});
+
 test("rejeita um arquivo JSON que não é um backup", async ({ page }) => {
     await abrir(page);
     await irParaAba(page, "t-cfg");

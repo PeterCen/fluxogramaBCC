@@ -631,13 +631,13 @@ test("Integridade e consistência da matriz oficial de equivalência (bcc-equiva
 
     // 2. Contagens de disciplinas
     const { antigaParaNova, novaParaAntiga } = EQUIVALENCE_DATA;
-    assert.equal(antigaParaNova.length, 67, "PPC 2018 deve conter 67 disciplinas mapeadas");
-    assert.equal(novaParaAntiga.length, 65, "PPC 2022/2023 deve conter 65 disciplinas mapeadas");
+    assert.equal(antigaParaNova.length, 65, "PPC 2018 deve conter 65 disciplinas mapeadas");
+    assert.equal(novaParaAntiga.length, 63, "PPC 2022/2023 deve conter 63 disciplinas mapeadas");
 
     // 3. Disciplinas equivalentes vs sem correspondência
     const equivAntiga = antigaParaNova.filter(x => x.equivalente);
     const noEquivAntiga = antigaParaNova.filter(x => !x.equivalente);
-    assert.equal(equivAntiga.length, 57, "57 disciplinas do PPC 2018 devem ter equivalência no PPC 2023");
+    assert.equal(equivAntiga.length, 55, "55 disciplinas do PPC 2018 devem ter equivalência no PPC 2023");
     assert.equal(noEquivAntiga.length, 10, "10 disciplinas do PPC 2018 não têm correspondência");
 
     const expectedNoEquivAntiga = [
@@ -647,7 +647,7 @@ test("Integridade e consistência da matriz oficial de equivalência (bcc-equiva
 
     const equivNova = novaParaAntiga.filter(x => x.equivalente);
     const noEquivNova = novaParaAntiga.filter(x => !x.equivalente);
-    assert.equal(equivNova.length, 57, "57 disciplinas do PPC 2023 devem ter equivalência no PPC 2018");
+    assert.equal(equivNova.length, 55, "55 disciplinas do PPC 2023 devem ter equivalência no PPC 2018");
     assert.equal(noEquivNova.length, 8, "8 disciplinas do PPC 2023 não têm correspondência");
 
     const expectedNoEquivNova = [
@@ -681,13 +681,11 @@ test("Simulação e migração de disciplinas aprovadas entre PPCs (migratePasse
     const antigaPassed = ["AP1C1", "CL1C2", "EL1C1", "TCC1", "TCC2"];
     const novaMigrated = migratePassedDisciplines(antigaPassed, "antiga", "nova");
 
-    // AP1C1 -> ALP1, CL1C2 -> CLC1, TCC1 -> TCC1, TCC2 -> TCC2, EL1C1 (sem correspondência) é descartada
+    // AP1C1 -> ALP1, CL1C2 -> CLC1, EL1C1 (sem correspondência) e o TCC (fora da matriz oficial) são descartados
     assert.ok(novaMigrated.includes("ALP1"), "AP1C1 deve migrar para ALP1");
     assert.ok(novaMigrated.includes("CLC1"), "CL1C2 deve migrar para CLC1");
-    assert.ok(novaMigrated.includes("TCC1"), "TCC1 deve migrar para TCC1");
-    assert.ok(novaMigrated.includes("TCC2"), "TCC2 deve migrar para TCC2");
     assert.equal(novaMigrated.includes("EL1C1"), false, "EL1C1 não deve migrar pois não tem correspondência");
-    assert.equal(novaMigrated.length, 4);
+    assert.equal(novaMigrated.length, 2);
 
     // 2. Migração Nova -> Antiga
     const novaPassed = ["ALP1", "CLC1", "EDG1", "TCC1", "TCC2"];
@@ -695,10 +693,8 @@ test("Simulação e migração de disciplinas aprovadas entre PPCs (migratePasse
 
     assert.ok(antigaMigrated.includes("AP1C1"), "ALP1 deve migrar para AP1C1");
     assert.ok(antigaMigrated.includes("CL1C2"), "CLC1 deve migrar para CL1C2");
-    assert.ok(antigaMigrated.includes("TCC1"), "TCC1 deve migrar para TCC1");
-    assert.ok(antigaMigrated.includes("TCC2"), "TCC2 deve migrar para TCC2");
     assert.equal(antigaMigrated.includes("EDG1"), false, "EDG1 não deve migrar pois não tem correspondência");
-    assert.equal(antigaMigrated.length, 4);
+    assert.equal(antigaMigrated.length, 2);
 
     // 3. Idempotência quando mesma grade
     assert.deepEqual(migratePassedDisciplines(["ALP1", "ED1"], "nova", "nova"), ["ALP1", "ED1"]);
@@ -727,7 +723,7 @@ test("Filtros de busca, semestre e status na matriz de equivalência (filterEqui
 
     // 4. Filtro por status
     const onlyEquiv = filterEquivalence(list, { status: "equiv" });
-    assert.equal(onlyEquiv.length, 57);
+    assert.equal(onlyEquiv.length, 55);
 
     const onlyNoEquiv = filterEquivalence(list, { status: "no_equiv" });
     assert.equal(onlyNoEquiv.length, 10);
@@ -743,8 +739,8 @@ test("Estatísticas e KPIs de aproveitamento (calcEquivalenceStats)", () => {
 
     // Sem disciplinas feitas
     const s0 = calcEquivalenceStats(list, new Set());
-    assert.equal(s0.total, 67);
-    assert.equal(s0.equivalentes, 57);
+    assert.equal(s0.total, 65);
+    assert.equal(s0.equivalentes, 55);
     assert.equal(s0.semCorrespondencia, 10);
     assert.equal(s0.aproveitadasCount, 0);
     assert.equal(s0.aproveitadasHoras, 0);
@@ -1429,7 +1425,8 @@ test("Arquivo vinculado recebe a última mudança, mesmo feita durante uma grava
             script.persist();
             await Promise.resolve().then(() => { }).then(() => { });
         }
-        await new Promise(resolve => { setTimeout(resolve, 60); });
+        // Espera a última gravação, com limite folgado para máquinas ocupadas
+        for (let i = 0; i < 400 && gravados.at(-1) !== 7; i++) await pausa();
     } finally {
         script.setFileHandle(null);
     }
@@ -1439,8 +1436,7 @@ test("Arquivo vinculado recebe a última mudança, mesmo feita durante uma grava
 
 // ============================================================================
 // AUDITORIA DE FÓRMULAS (#71)
-// Valores esperados calculados por fora do app (ver docs/FORMULAS.md). Os testes `todo`
-// registram divergências conhecidas do PPC ou do comportamento esperado, sem quebrar a suíte.
+// Valores esperados calculados por fora do app (ver docs/FORMULAS.md).
 // ============================================================================
 const perto = (real, esperado, mensagem, eps = 1e-4) =>
     assert.ok(Math.abs(real - esperado) <= eps, `${mensagem}: esperado ${esperado}, obtido ${real}`);
@@ -1507,11 +1503,11 @@ test("Auditoria: carga horária e totais dos cursos (#71)", () => {
         assert.ok(Math.abs(total - curso.totalH) < 1, `${curso.id}: soma ${total.toFixed(1)}h x oficial ${curso.totalH}h`);
     }
 
-    // Horas de cada disciplina conferem com a matriz oficial de equivalência (exceto TCC, ver todo abaixo)
+    // Horas de cada disciplina conferem com a matriz oficial de equivalência
     for (const [lista, grade] of [[EQUIVALENCE_DATA.antigaParaNova, "antiga"], [EQUIVALENCE_DATA.novaParaAntiga, "nova"]]) {
         for (const item of lista) {
             const linha = CURS[grade].raw.find(l => l[0] === item.origem.id);
-            if (!linha || item.origem.id.startsWith("TCC")) continue;
+            if (!linha) continue;
             perto(script.HRS(linha[3]), item.origem.h, `${grade}/${item.origem.id}`, 0.06);
         }
     }
@@ -1621,24 +1617,180 @@ test("Auditoria: o plano mínimo do curso do zero tem 8 semestres, como no PPC, 
     assert.equal(simulate(0, 0).n, 9);
 });
 
-// ---- Divergências conhecidas (ver "Achados" em docs/FORMULAS.md) ----
+// ---- Achados da auditoria corrigidos (ver "Achados" em docs/FORMULAS.md) ----
 
-test("Risco por faltas deve ser 0 quando o curso acabou e a frequência é suficiente",
-    { todo: "sem aulas restantes, pF ainda aparece como 41% em exatamente 25% de faltas (docs/FORMULAS.md, achado 3)" }, () => {
-        resetState({ expect: 70 });
-        const fimDoCurso = risk({ id: "ALP1", nota: 7, pts: 0, prev: 76, cum: 76, falt: 19 });
-        assert.equal(fimDoCurso.freq, 75);
-        assert.equal(fimDoCurso.pF, 0, "75% de frequência já garante a aprovação por frequência");
-    });
+test("Risco por faltas é 0 quando não dá mais para passar do limite (#79)", () => {
+    resetState({ expect: 70 });
+    const pF = (cum, falt) => risk({ id: "ALP1", nota: 7, pts: 0, prev: 76, cum, falt }).pF; // limite: 19 faltas
 
-test("A liberação do TCC deve seguir o PPC 2022 (75% das disciplinas obrigatórias)",
-    { todo: "o padrão é 75% da carga total, 188 h mais exigente (docs/FORMULAS.md, achado 1)" }, () => {
-        assert.equal(defaultState("nova").tccBase, "obr");
-    });
+    assert.equal(risk({ id: "ALP1", nota: 7, pts: 0, prev: 76, cum: 76, falt: 19 }).freq, 75);
+    assert.equal(pF(76, 19), 0, "aulas encerradas, exatamente 75% de frequência");
+    assert.equal(pF(76, 18), 0, "aulas encerradas, com folga");
+    assert.equal(pF(76, 20), 1, "passou do limite");
+    assert.equal(pF(74, 17), 0, "restam 2 aulas e 2 de folga: nem faltando às duas passa");
+    // Restam 3 aulas e 2 de folga: esp = 17/73 * 3 * 0,6 = 0,419178; sig((0,419178 - 2,5) / 1,2) = 0,150083
+    perto(pF(73, 17), 0.150083, "ainda dá para passar do limite");
+});
 
-test("A matriz de equivalência deve conter apenas linhas do documento oficial",
-    { todo: "TCC1 e TCC2 foram acrescentados, com 31,7 h, e não constam do PDF (docs/FORMULAS.md, achado 4)" }, () => {
-        const ids = lista => lista.flatMap(i => [i.origem?.id, i.destino?.id]).filter(Boolean);
-        const tcc = [...ids(EQUIVALENCE_DATA.antigaParaNova), ...ids(EQUIVALENCE_DATA.novaParaAntiga)].filter(id => id.startsWith("TCC"));
-        assert.deepEqual(tcc, []);
-    });
+test("A liberação do TCC segue o PPC 2022: 75% das disciplinas obrigatórias (#78)", () => {
+    assert.equal(defaultState("nova").tccBase, "obr");
+    resetState();
+    // 196 aulas obrigatórias: são precisas 147 (75%). Eletivas e complementares não contam
+    const ate = alvo => {
+        const P = new Set();
+        let aulas = 0;
+        for (const id of OBR) {
+            if (aulas + C[id].aulas <= alvo) { P.add(id); aulas += C[id].aulas; }
+        }
+        return [P, aulas];
+    };
+    const [abaixo, aulasAbaixo] = ate(146);
+    const [exato, aulasExato] = ate(148);
+    assert.deepEqual([aulasAbaixo, aulasExato], [146, 148]);
+    abaixo.add("TPRO").add("INFR");
+    getState().acDone = true;
+    assert.equal(tccOpen(abaixo), false, "146 de 147 aulas, mesmo com eletivas e complementares");
+    getState().acDone = false;
+    assert.equal(tccOpen(exato), true, "148 aulas");
+    getState().tccBase = "total";
+    assert.equal(tccOpen(exato), false, "a base total, opcional, é mais exigente");
+});
+
+test("Estado antigo com atividades culturais em horas é convertido uma única vez (#81)", () => {
+    const antigo = sanitizeState({ version: 1, ac: { 14: 2, 15: 6 } }, "nova");
+    assert.deepEqual(antigo.ac, { 14: 2, 15: 3 }, "6 h de atividades culturais viram 3 participações de 2 h");
+    assert.deepEqual(sanitizeState(antigo, "nova").ac, antigo.ac, "ler de novo não converte outra vez");
+    assert.deepEqual(sanitizeState({ version: 1, ac: { 15: 6 } }, "antiga").ac, { 15: 6 }, "só no PPC 2022");
+});
+
+test("Estado antigo passa a usar a base do TCC do PPC, e a escolha do aluno é mantida (#78)", () => {
+    const antigo = sanitizeState({ version: 1, tccBase: "total" }, "nova");
+    assert.deepEqual([antigo.version, antigo.tccBase], [2, "obr"], "\"total\" era o padrão antigo");
+    assert.equal(sanitizeState({ ...antigo, tccBase: "total" }, "nova").tccBase, "total", "a escolha do aluno é mantida");
+});
+
+test("Atividades complementares têm os itens e valores do Quadro 5 do PPC 2022 (#81)", () => {
+    // [carga unitária, carga máxima], na ordem do Quadro 5
+    const quadro5 = {
+        "Certificação tecnológica": [20, 20], "Aplicação desenvolvida": [10, 10], "ENADE – preparação": [20, 20],
+        "ENADE – realização": [10, 10], "Maratona SBC – classificação": [40, 40], "Maratona SBC – fase regional": [5, 10],
+        "Maratona IFSP": [5, 10], "Ministrante": [5, 10], "Atividades culturais": [2, 10], "Trabalho voluntário": [5, 10],
+        "Responsabilidade ambiental": [5, 10], "Diretórios": [5, 10], "Curso ou palestra": [1, 10],
+        "Iniciação científica": [25, 50], "Projeto de ensino": [25, 50], "Projeto de extensão": [25, 50],
+        "Treinamento de maratona": [10, 10], "Artigo completo em revista internacional": [40, 40],
+        "Artigo completo em revista nacional": [30, 40], "Artigo completo em anais de evento internacional": [40, 40],
+        "Artigo completo em anais de evento nacional": [30, 40], "Resumo em anais": [5, 40], "Proficiência": [20, 20],
+        "POSCOMP": [5, 5], "Semana de Computação – participação": [5, 20], "Semana de Computação – organização": [5, 20],
+        "Semana Nac. de Ciência e Tecnologia – participação": [5, 20],
+        "Semana Nac. de Ciência e Tecnologia – organização": [5, 20], "Visitas técnicas": [2, 6]
+    };
+    const itens = CURS.nova.acItems;
+    assert.equal(itens.length, Object.keys(quadro5).length);
+    for (const [nome, valores] of Object.entries(quadro5)) {
+        const item = itens.filter(i => i[1].startsWith(nome));
+        assert.equal(item.length, 1, nome);
+        assert.deepEqual([item[0][2], item[0][4]], valores, nome);
+        if (!item[0][6]) assert.equal(item[0][5] * item[0][2], item[0][4], `${nome}: unidades até o máximo`);
+    }
+
+    resetState({ ac: { 15: 9, 26: 3, 27: 1, 28: 2 } });
+    assert.equal(acCalc().tot, 10 + 10 + 5 + 10);
+});
+
+test("A matriz de equivalência tem só as linhas do documento oficial, sem o TCC (#80)", () => {
+    const linhas = [...EQUIVALENCE_DATA.antigaParaNova, ...EQUIVALENCE_DATA.novaParaAntiga];
+    const ids = linhas.flatMap(i => [i.origem?.id, i.destino?.id]).filter(Boolean);
+    assert.deepEqual(ids.filter(id => id.startsWith("TCC")), []);
+    const { totalAntiga, totalNova, antigaEquivalentes, novaEquivalentes } = EQUIVALENCE_DATA.metadata;
+    assert.deepEqual([totalAntiga, totalNova, antigaEquivalentes, novaEquivalentes], [65, 63, 55, 55]);
+});
+
+test("TCC do PPC 2018 libera só quando tudo o que falta cabe em dois semestres (#82)", () => {
+    switchCourse("antiga");
+    try {
+        const estado = extra => setState({ ...defaultState("antiga"), startHalf: 1, maxLoad: 9, respectParity: true, ...extra });
+        const exceto = (...faltam) => new Set(ORDER.filter(id => !faltam.includes(id) && C[id].kind !== "tcc"));
+        estado();
+
+        assert.equal(tccOpen(new Set()), false);
+        assert.equal(tccOpen(exceto()), true, "falta só o TCC");
+        assert.equal(tccOpen(exceto("AP1C1", "AP2C2")), true, "ímpar e depois par, com pré-requisito");
+
+        // AP1C1 -> AP2C2 -> (3º semestre): a cadeia de três não cabe, embora sejam só 3 disciplinas
+        const neto = ORDER.find(id => C[id].kind === "ob" && C[id].pre.includes("AP2C2"));
+        assert.ok(neto);
+        assert.equal(tccOpen(exceto("AP1C1", "AP2C2", neto)), false, "cadeia de três semestres");
+        // CL1C2 (par) antes de CL2C3 (ímpar): começando no 1º semestre do ano, a oferta não permite
+        assert.deepEqual(C.CL2C3.pre, ["CL1C2"]);
+        assert.equal(tccOpen(exceto("CL1C2", "CL2C3")), false, "oferta par/ímpar");
+        assert.equal(tccOpen(exceto("CL1C2", "CL2C3"), { respectParity: false }), true, "sem par/ímpar cabe");
+        // 3 disciplinas do 1º semestre + TCC 1 num único semestre
+        const tres = exceto("ADMC1", "INGC1", "ICCC1");
+        assert.equal(tccOpen(tres, { maxLoad: 4 }), true, "limite de 4: cabem com o TCC 1");
+        assert.equal(tccOpen(tres, { maxLoad: 3 }), false, "limite de 3: não cabem");
+
+        // Curso do zero: 8 semestres, com o TCC nos dois últimos
+        estado({ passed: [] });
+        const plano = simulate(0, 0);
+        const termo = id => plano.terms.findIndex(x => x.taken.includes(id));
+        assert.deepEqual([plano.n, termo("TCC1"), termo("TCC2")], [8, 6, 7]);
+    } finally {
+        switchCourse("nova");
+    }
+});
+
+test("fitsInTwoTerms confere com a busca exaustiva em casos sorteados (#82)", () => {
+    switchCourse("antiga");
+    try {
+        setState({ ...defaultState("antiga"), startHalf: 1 });
+        let x = 7;
+        const rnd = n => { x = (x * 48271) % 2147483647; return x % n; };
+        const contagem = { true: 0, false: 0 };
+        for (let caso = 0; caso < 400; caso++) {
+            // Tira de 1 a 6 disciplinas próximas na grade, para que haja cadeias
+            const ini = rnd(ORDER.length - 12);
+            const faltam = new Set(Array.from({ length: 1 + rnd(6) }, () => ORDER[ini + rnd(12)]));
+            const P = new Set(ORDER.filter(id => !faltam.has(id) && C[id].kind !== "tcc"));
+            const opts = { par: 1 + rnd(2), maxLoad: 2 + rnd(4), respectParity: rnd(3) > 0 };
+            const pend = script.toPlan(P);
+            const oferta = (id, par) => !opts.respectParity || C[id].kind === "el" || (C[id].sem % 2 ? 1 : 2) === par;
+            let cabe = false;
+            for (let m = 0; m < 2 ** pend.length && !cabe; m++) {
+                const no2 = new Set(pend.filter((_, i) => m >> i & 1));
+                cabe = no2.size <= opts.maxLoad && pend.length - no2.size <= opts.maxLoad && pend.every(id =>
+                    oferta(id, no2.has(id) ? 3 - opts.par : opts.par) &&
+                    C[id].pre.every(p => P.has(p) || (no2.has(id) && pend.includes(p) && !no2.has(p))));
+            }
+            assert.equal(script.fitsInTwoTerms(P, opts), cabe, JSON.stringify({ pend, opts }));
+            contagem[cabe]++;
+        }
+        assert.ok(contagem.true > 40 && contagem.false > 40, JSON.stringify(contagem));
+    } finally {
+        switchCourse("nova");
+    }
+});
+
+test("Estágio de Pedagogia conta toda a carga cumprida do curso (#82)", () => {
+    switchCourse("pedagogia");
+    try {
+        // Só obrigatórias dos semestres 1 a 4, até perto dos 1120,1 h (35% de 3200,3 h)
+        const P = new Set();
+        let h = 0;
+        for (const id of OBR) {
+            if (h + C[id].h <= 1120) { P.add(id); h += C[id].h; }
+        }
+        assert.ok(h > 1050 && h < 1120.1, String(h));
+        const abre = extra => {
+            const passed = [...P, ...(extra.eletivas || [])];
+            setState({ ...defaultState("pedagogia"), startHalf: 1, maxLoad: 12, passed, acHoras: extra.atpa || 0 });
+            return simulate(0, 0).terms[0].taken.includes("ES5");
+        };
+        const falta = 1120.105 - h;
+        assert.equal(abre({}), false, "só as obrigatórias não chegam a 35%");
+        assert.equal(abre({ atpa: falta - 1 }), false);
+        assert.equal(abre({ atpa: falta + 1 }), true, "as ATPA contam");
+        perto(script.doneH(new Set([...P, "REIE", "DAPI", "PEFD"])), h + 66.6 + falta + 1, "até 2 eletivas contam", 0.01);
+    } finally {
+        switchCourse("nova");
+    }
+});

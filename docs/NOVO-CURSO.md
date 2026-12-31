@@ -24,9 +24,9 @@ de um curso parecido.
 | `unit` | `"aulas"` (aulas por semana, convertidas por `aulas * 19 * 50 / 60`) ou `"horas"` |
 | `totalH` | Carga horária total do curso |
 | `tccH` | Carga de cada etapa do TCC, em horas |
-| `tccPct`, `tccRest` | Fração da carga que libera o TCC, ou liberação pelas disciplinas restantes |
+| `tccPct`, `tccRest` | Fração da carga das obrigatórias que libera o TCC, ou `tccRest: true` para liberar quando tudo o que falta cabe em dois semestres |
 | `tccLbl` | Texto da regra exibido no card do TCC 1 |
-| `estMinPct` | Fração mínima da carga para liberar estágios (`0` se não houver) |
+| `estMinPct` | Fração mínima da carga total para liberar estágios (`0` se não houver) |
 | `eletivas`, `eletDef`, `eletNeed`, `eletHeaderSub` | Siglas das eletivas, sugestão padrão, quantas são exigidas e subtítulo da coluna |
 | `acReq`, `acName` | Horas exigidas e nome das atividades complementares |
 | `acTable`, `acSections`, `acItems` | Se há tabela detalhada; seções e itens dela (veja `bcc-2022.json`) |

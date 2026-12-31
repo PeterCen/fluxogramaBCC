@@ -21,6 +21,14 @@ import { KEY, C, hasCourse, buildCourseMap } from "./curriculum.js";
 
 const AC_MAX_ITEMS = 40;
 
+/**
+ * Versão do formato salvo. A 2 mudou o significado de dois campos (#78, #81), convertidos ao ler um estado antigo:
+ * - `tccBase`: "total" era o padrão, e não uma escolha; passa para "obr", a regra do PPC 2022;
+ * - `ac[15]` (atividades culturais, BCC 2022): era em horas; passa a ser em participações de 2 h.
+ */
+const STATE_VERSION = 2;
+const AC_CULTURAL = 15;
+
 const ESC_MAP = {
     "&": "&amp;",
     "<": "&lt;",
@@ -43,7 +51,7 @@ const now = new Date();
 
 /** Cria um objeto de estado padrão limpo para o curso informado. */
 export const defaultState = (curKey = KEY) => ({
-    version: 1,
+    version: STATE_VERSION,
     curriculo: curKey,
     passed: [],
     electivePlan: [],
@@ -60,7 +68,7 @@ export const defaultState = (curKey = KEY) => ({
     enrollWeeks: [1],
     ac: {},
     acHoras: 0,
-    tccBase: "total",
+    tccBase: "obr",
     curSort: "add",
     current: [],
     tasks: [],
@@ -130,6 +138,7 @@ export function sanitizeState(raw, curKey = KEY) {
     const def = defaultState(validCur);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return def;
     const cMap = buildCourseMap(validCur);
+    const isOld = !(Number(raw.version) >= STATE_VERSION);
 
     const passed = [...new Set(
         (Array.isArray(raw.passed) ? raw.passed : [])
@@ -194,13 +203,14 @@ export function sanitizeState(raw, curKey = KEY) {
         for (let i = 0; i < AC_MAX_ITEMS; i++) {
             if (raw.ac[i] != null && raw.ac[i] !== "") {
                 const val = clampNum(raw.ac[i], 0, 100, 0);
-                if (val > 0) ac[i] = val;
+                const isHours = isOld && validCur === "nova" && i === AC_CULTURAL;
+                if (val > 0) ac[i] = isHours ? val / 2 : val;
             }
         }
     }
 
     return {
-        version: 1,
+        version: STATE_VERSION,
         curriculo: validCur,
         passed,
         electivePlan,
@@ -217,7 +227,7 @@ export function sanitizeState(raw, curKey = KEY) {
         enrollWeeks,
         ac,
         acHoras: clampNum(raw.acHoras, 0, 1000, 0),
-        tccBase: raw.tccBase === "obr" ? "obr" : "total",
+        tccBase: raw.tccBase === "total" && !isOld ? "total" : "obr",
         curSort: VALID_SORTS_CUR.includes(raw.curSort) ? raw.curSort : def.curSort,
         current,
         tasks,

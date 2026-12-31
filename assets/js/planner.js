@@ -3,7 +3,8 @@
  *
  * Responsabilidades:
  * - Determinar paridade de semestres futuros (half, label) e disciplinas pendentes (electivesPlanned, toPlan).
- * - Verificar condições de liberação do TCC (gateH, gateNeed, tccOpen) e conjunto de aprovadas (passedSet).
+ * - Verificar condições de liberação do TCC (gateH, gateNeed, tccOpen, fitsInTwoTerms) e dos estágios (doneH).
+ * - Reunir o conjunto de aprovadas (passedSet).
  * - Executar o planejador guloso por caminho crítico (simulate).
  * - Executar a simulação estocástica de Monte Carlo com 1000 rodadas determinísticas (monte, seed).
  */
@@ -68,32 +69,48 @@ export function toPlan(passed) {
     return plan;
 }
 
-/** Calcula a carga horária acumulada que conta para o gatilho de liberação do TCC. */
-export const gateH = P => {
-    const obrEstH = OBR.concat(EST)
-        .filter(i => P.has(i))
-        .reduce((acc, i) => acc + C[i].h, 0);
-    if (S.tccBase === "obr") return obrEstH;
+const sumH = (ids, P) => ids.filter(i => P.has(i)).reduce((acc, i) => acc + C[i].h, 0);
 
-    const eletH = ELETIVAS
-        .filter(i => P.has(i))
-        .slice(0, CUR.eletNeed || 2)
-        .reduce((acc, i) => acc + C[i].h, 0);
-    return obrEstH + eletH + acH();
+/** Carga cumprida do curso, sem o TCC: obrigatórias, estágios, eletivas exigidas e atividades complementares. */
+export const doneH = P => {
+    const elet = ELETIVAS.filter(i => P.has(i)).slice(0, CUR.eletNeed || 2);
+    return sumH(OBR, P) + sumH(EST, P) + sumH(elet, P) + acH();
 };
 
-/** Calcula a carga horária mínima exigida para liberar o TCC 1 (padrão 75%). */
+/** Carga cumprida que conta para liberar o TCC 1, na mesma base de `gateNeed`. */
+export const gateH = P => S.tccBase === "obr" ? sumH(OBR, P) : doneH(P);
+
+/** Carga mínima exigida para liberar o TCC 1 (padrão: 75% das obrigatórias, regra do PPC 2022). */
 export const gateNeed = () =>
     (CUR.tccPct || 0.75) * (S.tccBase === "obr" ? OBR_H : CUR.totalH);
 
-/** Verifica se o TCC está liberado dado o conjunto `P` de disciplinas já aprovadas. */
-export const tccOpen = P => {
-    if (CUR.tccRest) {
-        const remaining = OBR.filter(i => !P.has(i)).length + electivesPlanned(P).length;
-        return remaining <= 2 * S.maxLoad;
-    }
-    return gateH(P) >= gateNeed();
-};
+/** Indica se a disciplina é ofertada num semestre de paridade `par` (eletivas são ofertadas em todos). */
+const isOffered = (id, par, respectParity) =>
+    !respectParity || !["ob", "tcc", "es"].includes(C[id].kind) || (C[id].sem % 2 ? 1 : 2) === par;
+
+/**
+ * Indica se tudo o que falta, inclusive o TCC, cabe em dois semestres, o primeiro deles de paridade `par`.
+ * Cada pendente vai para o 1º se já pode ser cursada nele, ou para o 2º se os pré-requisitos cabem no 1º.
+ */
+export function fitsInTwoTerms(P, { par = half(0), maxLoad = S.maxLoad, respectParity = S.respectParity } = {}) {
+    const pending = toPlan(P);
+    const missing = id => C[id].pre.filter(p => !P.has(p));
+    const first = new Set(pending.filter(id => !missing(id).length && isOffered(id, par, respectParity)));
+    const second = new Set(pending.filter(id => missing(id).every(p => first.has(p)) && isOffered(id, 3 - par, respectParity)));
+    // Só cabem no 1º as que têm dependente pendente, pois ele fica para o 2º
+    const needed = new Set(pending.flatMap(missing));
+
+    const onlyFirst = pending.filter(id => needed.has(id) || !second.has(id));
+    const onlySecond = pending.filter(id => !first.has(id));
+    return onlyFirst.every(id => first.has(id)) &&
+        onlyFirst.length <= maxLoad && onlySecond.length <= maxLoad && pending.length <= 2 * maxLoad;
+}
+
+/**
+ * Verifica se o TCC pode começar, dado o conjunto `P` de disciplinas já aprovadas.
+ * `opts` descreve o semestre avaliado (ver `fitsInTwoTerms`); o padrão é o próximo.
+ */
+export const tccOpen = (P, opts) => CUR.tccRest ? fitsInTwoTerms(P, opts) : gateH(P) >= gateNeed();
 
 /**
  * Retorna o conjunto consolidado de disciplinas aprovadas, incluindo aquelas
@@ -157,25 +174,21 @@ export function simulate(fail, mode = 0, rm = riskMap(), opts = {}) {
 
     const pending = new Set(toPlan(passed));
     const terms = [];
-    let done = OBR.concat(EST)
-        .filter(i => passed.has(i))
-        .reduce((sum, i) => sum + C[i].h, 0);
     const estMinH = (CUR.estMinPct || 0) * CUR.totalH;
     let k = 0;
 
     while (pending.size && k < 60) {
         const par = half(k);
+        const estOpen = estMinH <= 0 || doneH(passed) >= estMinH;
         const candidates = [...pending].filter(id => {
             const c = C[id];
             if (k === 0 && id === opts.deferId) return false;
             if (!c.pre.every(p => passed.has(p))) return false;
-            if (c.kind === "tcc" && !tccOpen(passed)) return false;
-            if (c.kind === "es" && estMinH > 0 && done < estMinH) return false;
-            if (respectParity && (c.kind === "ob" || c.kind === "tcc" || c.kind === "es")) {
-                const expectedPar = (c.sem % 2) ? 1 : 2;
-                if (expectedPar !== par) return false;
-            }
-            return true;
+            if (c.kind === "es" && !estOpen) return false;
+            if (!isOffered(id, par, respectParity)) return false;
+            // A regra vale para começar o TCC; a etapa seguinte só depende da anterior
+            const startsTcc = c.kind === "tcc" && !c.pre.some(p => C[p].kind === "tcc");
+            return !startsTcc || tccOpen(passed, { par, maxLoad, respectParity });
         }).sort((a, b) => depth[b] - depth[a] || C[a].sem - C[b].sem);
 
         const take = candidates.slice(0, maxLoad);
@@ -189,9 +202,6 @@ export function simulate(fail, mode = 0, rm = riskMap(), opts = {}) {
         terms.push({ k, taken: got });
         got.forEach(id => {
             passed.add(id);
-            if (C[id].kind === "ob" || C[id].kind === "es") {
-                done += C[id].h;
-            }
         });
         k++;
     }

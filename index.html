@@ -93,10 +93,10 @@
           </label>
           <label id="tccBaseLbl">Base dos 75% que liberam o TCC 1
             <select id="tccBase">
-              <option value="total">Carga total do curso (como a barra de progresso)</option>
-              <option value="obr">Só a carga obrigatória</option>
+              <option value="obr">Disciplinas obrigatórias (regra do PPC 2022)</option>
+              <option value="total">Carga total do curso (mais exigente)</option>
             </select>
-            <span class="hint">O TCC 1 só é liberado após cumprir 75% do curso. Escolha sobre qual carga horária esse percentual é calculado.</span>
+            <span class="hint">Pelo PPC, o TCC 1 é liberado após concluir 75% das disciplinas obrigatórias. Use a carga total só se quiser uma estimativa mais conservadora.</span>
           </label>
           <label class="inl"><input type="checkbox" id="parity"> Respeitar oferta par/ímpar <span class="hint">Marcado: matérias de semestre ímpar só são oferecidas no 1º semestre do ano, e as pares no 2º.</span></label>
           <label class="inl"><input type="checkbox" id="ac"> <span id="acLbl">Atividades Complementares
@@ -650,7 +650,7 @@
               <option value="6">6º Semestre</option>
               <option value="7">7º Semestre</option>
               <option value="8">8º Semestre</option>
-              <option value="el">Eletivas / Optativas / TCC</option>
+              <option value="el">Eletivas / Optativas</option>
             </select>
           </label>
 
@@ -662,6 +662,8 @@
         <!-- KPIs de Equivalência -->
         <div id="equivKpis" class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px">
         </div>
+
+        <div class="note" style="margin-bottom:12px">O TCC não consta da matriz oficial. Se você já fez alguma etapa, consulte a coordenação sobre o aproveitamento.</div>
 
         <!-- Aviso Pedagógico / Informativo -->
         <div id="equivPedNote" class="note" style="display:none;margin-bottom:12px;padding:8px 12px;background:rgba(59,130,246,0.1);border-left:3px solid #3b82f6;border-radius:4px">
@@ -836,7 +838,7 @@
               </div>
             </div>
             <ul class="note help-list">
-              <li><b>Calculadora do Anexo III (BCC PPC 2022 — 65h):</b> clique em <i>"Ver e editar atividades (Anexo III)"</i> para lançar quantidades de artigos, iniciação científica, extensão, maratonas, semanas acadêmicas, cursos, ENADE e POSCOMP. O app aplica sozinho o limite máximo de unidades de cada item e o teto compartilhado do <b>Grupo A (máx. 40h somando publicações da Seção I)</b>.</li>
+              <li><b>Calculadora do Anexo III (BCC PPC 2022 — 65h):</b> clique em <i>"Ver e editar atividades (Anexo III)"</i> para lançar quantidades de artigos, iniciação científica, extensão, maratonas, semanas acadêmicas, cursos, voluntariado, ENADE e POSCOMP, com as horas do Quadro 5 do PPC. O app aplica sozinho o limite máximo de unidades de cada item e o teto compartilhado do <b>Grupo A (máx. 40h somando publicações da Seção I)</b>.</li>
               <li><b>Lançamento de Horas (BCC 2018 — 80h / Pedagogia ATPA — 200h):</b> informe diretamente o total de horas já validadas ou marque a opção de atividades concluídas em Configurações.</li>
               <li><b>Salvamento Automático e Vínculo com Arquivo JSON:</b> tudo é salvo instantaneamente no navegador (`localStorage`), de forma independente para cada curso. Ao clicar em <b>💾 Salvar JSON</b> em navegadores baseados em Chromium (Chrome/Edge), o arquivo escolhido fica <b>vinculado em tempo real</b>: qualquer nota ou matéria alterada atualiza o arquivo no seu computador automaticamente! Use <b>📂 Carregar JSON</b> para restaurar ou transferir seus dados entre dispositivos.</li>
             </ul>
@@ -852,10 +854,10 @@
           <li><b>Planejador Guloso por Caminho Crítico:</b> uma disciplina só pode ser cursada no semestre seguinte ao da aprovação de todos os seus pré-requisitos. Quando há mais disciplinas disponíveis do que o seu limite por semestre, o algoritmo prioriza aquelas que desbloqueiam a maior cadeia de matérias futuras.</li>
           <li><b>Simulação Monte Carlo (Cenários Provável e Pessimista):</b> executa 1000 rodadas completas até a formatura, sorteando reprovações nas matérias atuais segundo o risco individual calculado e falhas futuras segundo a % configurada. A <b>mediana (P50)</b> define o cenário provável e o <b>percentil 90 (P90)</b> define o pessimista.</li>
           <li><b>Eletivas e Optativas:</b> são exigidas 2 disciplinas eletivas (126,6h em BCC; 66,6h em Pedagogia). Use <b>★</b> para fixar suas preferidas; as restantes são escolhidas automaticamente. Optativas (Libras em BCC, Sist. Microcontrolados) não entram no cômputo obrigatório.</li>
-          <li id="helpTccAnt" style="display:none"><b>Regra específica — Grade Antiga BCC (PPC 2018):</b> o PPC 2018 não fixa percentual para o TCC (100h = TCC 1 + TCC 2 de 50h): ele é liberado quando restam no máximo 2× o limite de disciplinas por semestre (obrigatórias + eletivas). Atividades complementares: 80h. Pré-requisitos "FP1 ou FP2 ou FP3" de Projeto Integrado I foram simplificados para FP1.</li>
-          <li><b>Regras de TCC (BCC PPC 2022) e Estágio (Pedagogia PPC 2023):</b> em BCC (grade nova), o TCC 1 (30h) exige <b>75% da carga concluída</b> (configurável entre carga total do curso ou apenas obrigatórias) e o TCC 2 (30h) exige aprovação no TCC 1. Em Pedagogia, os 4 Estágios Supervisionados (400h nos semestres 5 a 8) exigem <b>35% da carga horária mínima (1.120,1h)</b> cumprida em disciplinas obrigatórias/estágios.</li>
+          <li id="helpTccAnt" style="display:none"><b>Regra específica — Grade Antiga BCC (PPC 2018):</b> o PPC 2018 não fixa percentual para o TCC (100h = TCC 1 + TCC 2 de 50h): ele é liberado quando tudo o que falta, inclusive o TCC, cabe em dois semestres, respeitando pré-requisitos, oferta par/ímpar e o seu limite de disciplinas. Atividades complementares: 80h. Pré-requisitos "FP1 ou FP2 ou FP3" de Projeto Integrado I foram simplificados para FP1.</li>
+          <li><b>Regras de TCC (BCC PPC 2022) e Estágio (Pedagogia PPC 2023):</b> em BCC (grade nova), o TCC 1 (30h) exige <b>75% da carga das disciplinas obrigatórias</b> (em Configurações dá para usar a carga total do curso, mais exigente) e o TCC 2 (30h) exige aprovação no TCC 1. Em Pedagogia, os 4 Estágios Supervisionados (400h nos semestres 5 a 8) exigem <b>35% da carga horária mínima (1.120,1h)</b> cumprida, somando obrigatórias, estágios, até 2 eletivas e as ATPA.</li>
           <li><b>Fórmula do Risco de Reprovação (Faltas + Nota + IFA):</b>
-            <div><b>Risco por faltas (<var>p<sub>F</sub></var>):</b> compara a folga até o limite de 25% com a projeção de 60% do seu ritmo atual de faltas nas aulas restantes, usando uma curva sigmoide.</div>
+            <div><b>Risco por faltas (<var>p<sub>F</sub></var>):</b> compara a folga até o limite de 25% com a projeção de 60% do seu ritmo atual de faltas nas aulas restantes, usando uma curva sigmoide. É 0 quando nem faltar a todas as aulas restantes passaria do limite.</div>
             <div><b>Risco por nota (<var>p<sub>N</sub></var>):</b> compara a proporção de pontos que você precisa tirar com o seu aproveitamento esperado:</div>
             <span class="formula">
               <var>r</var> =
