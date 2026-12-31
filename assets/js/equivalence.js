@@ -12,7 +12,7 @@
  */
 /* global process */
 
-import { esc, S, KEY, switchCourse, persist } from "./state.js";
+import { esc, S, C, KEY, switchCourse, persist } from "./state.js";
 import { passedSet } from "./planner.js";
 import { toast, updateCourseInfo, build } from "./ui.js";
 import { commit } from "./actions.js";
@@ -215,7 +215,7 @@ export function renderEquivalence() {
 
         const semLabel = item.origem.sem <= 8
             ? `${esc(item.origem.sem)}º sem`
-            : (item.origem.sem === 9 ? "Eletiva" : (item.origem.sem === 10 ? "Optativa" : "TCC"));
+            : (item.origem.sem === 9 ? "Eletiva" : "Optativa");
 
         let statusBadge;
         if (item.equivalente && item.destino) {
@@ -235,7 +235,7 @@ export function renderEquivalence() {
         if (item.destino) {
             const destSem = item.destino.sem <= 8
                 ? `${esc(item.destino.sem)}º sem`
-                : (item.destino.sem === 9 ? "Eletiva" : (item.destino.sem === 10 ? "Optativa" : "TCC"));
+                : (item.destino.sem === 9 ? "Eletiva" : "Optativa");
             destHtml = `<b>${esc(item.destino.name)}</b> <span class="note">(${esc(item.destino.id)})</span>`;
             destSemHtml = esc(destSem);
             destHHtml = `${esc(item.destino.h)}h`;
@@ -302,9 +302,14 @@ export function initEquivalenceUI() {
             const currentPassed = S.passed || [];
             const migratedPassed = migratePassedDisciplines(currentPassed, KEY, targetCur);
 
+            const tccNote = currentPassed.some(id => C[id]?.kind === "tcc")
+                ? "O TCC não consta da matriz oficial e não será levado: consulte a coordenação.\n\n"
+                : "";
+
             const msg = `Simulação de Migração Curricular:\n\n` +
                 `Grade Atual: ${curName} (${currentPassed.length} matérias concluídas)\n` +
                 `Grade Destino: ${targetName} (${migratedPassed.length} matérias aproveitadas)\n\n` +
+                tccNote +
                 `Deseja alternar para ${targetName} e aplicar as disciplinas equivalentes no seu planejamento?`;
 
             if (window.confirm(msg)) {

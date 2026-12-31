@@ -7,8 +7,8 @@ Auditoria das fórmulas do app (issue #71). Cada item diz **de onde vem a regra*
 - **Modelo**: simplificação matemática de um fenômeno real.
 
 Os valores esperados dos testes foram calculados **fora do app**, a partir destas fórmulas, e estão em
-`tests/core-logic.test.mjs` (seção "Auditoria de fórmulas"). Os testes `todo` registram as divergências da
-seção [Achados](#achados) e não quebram a suíte.
+`tests/core-logic.test.mjs` (seção "Auditoria de fórmulas"). As divergências encontradas estão em
+[Achados](#achados), cada uma com a issue que a resolveu.
 
 ## Aprovação e situação final (`risk.js`, `getFinStatus`)
 
@@ -149,7 +149,7 @@ total do PPC.
 | 1 | **Base do TCC.** O PPC 2022 libera o TCC após "75% das disciplinas obrigatórias" (2327,5 h). O padrão do app era 75% da **carga total** (2515,6 h, contando eletivas e complementares), 188 h mais exigente. Além disso, na opção `obr` o numerador incluía estágios e o denominador não. | Média | Corrigido (#78) |
 | 2 | **IFA e NAF.** Os três PPCs usam IFA (Instrumento Final de Avaliação), e o app dizia NAF. O desconto de 25% no risco é escolha do app. | Baixa | Corrigido nos textos |
 | 3 | **Risco por faltas sem aulas restantes.** Quando `cum = prev`, a curva dava `pF = 0,40` em exatamente 25% de faltas e `0,22` com folga 1, embora o aluno já estivesse aprovado por frequência. O risco agora é 0 sempre que faltar a todas as aulas restantes não passaria do limite. | Média | Corrigido (#79) |
-| 4 | **Equivalência.** As linhas TCC1 e TCC2 da matriz "oficial" **não constam do PDF** da portaria. Foram acrescentadas pelo projeto com 31,7 h, mas o TCC vale 30 h (PPC 2022) e 50 h (PPC 2018). Elas entram nos KPIs de horas aproveitadas. | Média | Aberto (teste `todo`) |
+| 4 | **Equivalência.** As linhas TCC1 e TCC2 da matriz "oficial" não constavam do PDF da portaria e tinham 31,7 h, mas o TCC vale 30 h (PPC 2022) e 50 h (PPC 2018). Foram removidas: a migração não leva o TCC e avisa o aluno. | Média | Corrigido (#80) |
 | 5 | **Atividades complementares x Quadro 5.** Faltavam três itens (voluntariado, responsabilidade ambiental e diretórios/centros acadêmicos, 5 h, máximo 10 h), e "Atividades culturais e esportivas" valia 1 h em vez de 2 h por participação. A primeira versão desta auditoria dizia que visitas técnicas, Semana de Computação, Semana Nacional de C&T e POSCOMP não estavam no Quadro 5; elas estão, com os valores do app. | Média | Corrigido (#81) |
 | 6 | **Regras aproximadas.** O TCC do PPC 2018 ("puder concluir em dois semestres") vira `restantes ≤ 2 × maxLoad`, sem considerar a cadeia de pré-requisitos, a paridade nem as complementares. O estágio de Pedagogia ("35% da carga total mínima") conta só obrigatórias e estágio, e não eletivas nem ATPA. | Baixa | Aberto |
 | 7 | **Oferta do TCC.** A documentação dizia que o TCC é ofertado todo semestre, mas o código (corretamente, para o PPC) o prende à paridade do semestre. | Baixa | Corrigido na documentação |

@@ -631,13 +631,13 @@ test("Integridade e consistência da matriz oficial de equivalência (bcc-equiva
 
     // 2. Contagens de disciplinas
     const { antigaParaNova, novaParaAntiga } = EQUIVALENCE_DATA;
-    assert.equal(antigaParaNova.length, 67, "PPC 2018 deve conter 67 disciplinas mapeadas");
-    assert.equal(novaParaAntiga.length, 65, "PPC 2022/2023 deve conter 65 disciplinas mapeadas");
+    assert.equal(antigaParaNova.length, 65, "PPC 2018 deve conter 65 disciplinas mapeadas");
+    assert.equal(novaParaAntiga.length, 63, "PPC 2022/2023 deve conter 63 disciplinas mapeadas");
 
     // 3. Disciplinas equivalentes vs sem correspondência
     const equivAntiga = antigaParaNova.filter(x => x.equivalente);
     const noEquivAntiga = antigaParaNova.filter(x => !x.equivalente);
-    assert.equal(equivAntiga.length, 57, "57 disciplinas do PPC 2018 devem ter equivalência no PPC 2023");
+    assert.equal(equivAntiga.length, 55, "55 disciplinas do PPC 2018 devem ter equivalência no PPC 2023");
     assert.equal(noEquivAntiga.length, 10, "10 disciplinas do PPC 2018 não têm correspondência");
 
     const expectedNoEquivAntiga = [
@@ -647,7 +647,7 @@ test("Integridade e consistência da matriz oficial de equivalência (bcc-equiva
 
     const equivNova = novaParaAntiga.filter(x => x.equivalente);
     const noEquivNova = novaParaAntiga.filter(x => !x.equivalente);
-    assert.equal(equivNova.length, 57, "57 disciplinas do PPC 2023 devem ter equivalência no PPC 2018");
+    assert.equal(equivNova.length, 55, "55 disciplinas do PPC 2023 devem ter equivalência no PPC 2018");
     assert.equal(noEquivNova.length, 8, "8 disciplinas do PPC 2023 não têm correspondência");
 
     const expectedNoEquivNova = [
@@ -681,13 +681,11 @@ test("Simulação e migração de disciplinas aprovadas entre PPCs (migratePasse
     const antigaPassed = ["AP1C1", "CL1C2", "EL1C1", "TCC1", "TCC2"];
     const novaMigrated = migratePassedDisciplines(antigaPassed, "antiga", "nova");
 
-    // AP1C1 -> ALP1, CL1C2 -> CLC1, TCC1 -> TCC1, TCC2 -> TCC2, EL1C1 (sem correspondência) é descartada
+    // AP1C1 -> ALP1, CL1C2 -> CLC1, EL1C1 (sem correspondência) e o TCC (fora da matriz oficial) são descartados
     assert.ok(novaMigrated.includes("ALP1"), "AP1C1 deve migrar para ALP1");
     assert.ok(novaMigrated.includes("CLC1"), "CL1C2 deve migrar para CLC1");
-    assert.ok(novaMigrated.includes("TCC1"), "TCC1 deve migrar para TCC1");
-    assert.ok(novaMigrated.includes("TCC2"), "TCC2 deve migrar para TCC2");
     assert.equal(novaMigrated.includes("EL1C1"), false, "EL1C1 não deve migrar pois não tem correspondência");
-    assert.equal(novaMigrated.length, 4);
+    assert.equal(novaMigrated.length, 2);
 
     // 2. Migração Nova -> Antiga
     const novaPassed = ["ALP1", "CLC1", "EDG1", "TCC1", "TCC2"];
@@ -695,10 +693,8 @@ test("Simulação e migração de disciplinas aprovadas entre PPCs (migratePasse
 
     assert.ok(antigaMigrated.includes("AP1C1"), "ALP1 deve migrar para AP1C1");
     assert.ok(antigaMigrated.includes("CL1C2"), "CLC1 deve migrar para CL1C2");
-    assert.ok(antigaMigrated.includes("TCC1"), "TCC1 deve migrar para TCC1");
-    assert.ok(antigaMigrated.includes("TCC2"), "TCC2 deve migrar para TCC2");
     assert.equal(antigaMigrated.includes("EDG1"), false, "EDG1 não deve migrar pois não tem correspondência");
-    assert.equal(antigaMigrated.length, 4);
+    assert.equal(antigaMigrated.length, 2);
 
     // 3. Idempotência quando mesma grade
     assert.deepEqual(migratePassedDisciplines(["ALP1", "ED1"], "nova", "nova"), ["ALP1", "ED1"]);
@@ -727,7 +723,7 @@ test("Filtros de busca, semestre e status na matriz de equivalência (filterEqui
 
     // 4. Filtro por status
     const onlyEquiv = filterEquivalence(list, { status: "equiv" });
-    assert.equal(onlyEquiv.length, 57);
+    assert.equal(onlyEquiv.length, 55);
 
     const onlyNoEquiv = filterEquivalence(list, { status: "no_equiv" });
     assert.equal(onlyNoEquiv.length, 10);
@@ -743,8 +739,8 @@ test("Estatísticas e KPIs de aproveitamento (calcEquivalenceStats)", () => {
 
     // Sem disciplinas feitas
     const s0 = calcEquivalenceStats(list, new Set());
-    assert.equal(s0.total, 67);
-    assert.equal(s0.equivalentes, 57);
+    assert.equal(s0.total, 65);
+    assert.equal(s0.equivalentes, 55);
     assert.equal(s0.semCorrespondencia, 10);
     assert.equal(s0.aproveitadasCount, 0);
     assert.equal(s0.aproveitadasHoras, 0);
@@ -1439,8 +1435,7 @@ test("Arquivo vinculado recebe a última mudança, mesmo feita durante uma grava
 
 // ============================================================================
 // AUDITORIA DE FÓRMULAS (#71)
-// Valores esperados calculados por fora do app (ver docs/FORMULAS.md). Os testes `todo`
-// registram divergências conhecidas do PPC ou do comportamento esperado, sem quebrar a suíte.
+// Valores esperados calculados por fora do app (ver docs/FORMULAS.md).
 // ============================================================================
 const perto = (real, esperado, mensagem, eps = 1e-4) =>
     assert.ok(Math.abs(real - esperado) <= eps, `${mensagem}: esperado ${esperado}, obtido ${real}`);
@@ -1507,11 +1502,11 @@ test("Auditoria: carga horária e totais dos cursos (#71)", () => {
         assert.ok(Math.abs(total - curso.totalH) < 1, `${curso.id}: soma ${total.toFixed(1)}h x oficial ${curso.totalH}h`);
     }
 
-    // Horas de cada disciplina conferem com a matriz oficial de equivalência (exceto TCC, ver todo abaixo)
+    // Horas de cada disciplina conferem com a matriz oficial de equivalência
     for (const [lista, grade] of [[EQUIVALENCE_DATA.antigaParaNova, "antiga"], [EQUIVALENCE_DATA.novaParaAntiga, "nova"]]) {
         for (const item of lista) {
             const linha = CURS[grade].raw.find(l => l[0] === item.origem.id);
-            if (!linha || item.origem.id.startsWith("TCC")) continue;
+            if (!linha) continue;
             perto(script.HRS(linha[3]), item.origem.h, `${grade}/${item.origem.id}`, 0.06);
         }
     }
@@ -1621,15 +1616,6 @@ test("Auditoria: o plano mínimo do curso do zero tem 8 semestres, como no PPC, 
     assert.equal(simulate(0, 0).n, 9);
 });
 
-// ---- Divergências conhecidas (ver "Achados" em docs/FORMULAS.md) ----
-
-test("A matriz de equivalência deve conter apenas linhas do documento oficial",
-    { todo: "TCC1 e TCC2 foram acrescentados, com 31,7 h, e não constam do PDF (docs/FORMULAS.md, achado 4)" }, () => {
-        const ids = lista => lista.flatMap(i => [i.origem?.id, i.destino?.id]).filter(Boolean);
-        const tcc = [...ids(EQUIVALENCE_DATA.antigaParaNova), ...ids(EQUIVALENCE_DATA.novaParaAntiga)].filter(id => id.startsWith("TCC"));
-        assert.deepEqual(tcc, []);
-    });
-
 // ---- Achados da auditoria corrigidos (ver "Achados" em docs/FORMULAS.md) ----
 
 test("Risco por faltas é 0 quando não dá mais para passar do limite (#79)", () => {
@@ -1708,4 +1694,12 @@ test("Atividades complementares têm os itens e valores do Quadro 5 do PPC 2022 
 
     resetState({ ac: { 15: 9, 26: 3, 27: 1, 28: 2 } });
     assert.equal(acCalc().tot, 10 + 10 + 5 + 10);
+});
+
+test("A matriz de equivalência tem só as linhas do documento oficial, sem o TCC (#80)", () => {
+    const linhas = [...EQUIVALENCE_DATA.antigaParaNova, ...EQUIVALENCE_DATA.novaParaAntiga];
+    const ids = linhas.flatMap(i => [i.origem?.id, i.destino?.id]).filter(Boolean);
+    assert.deepEqual(ids.filter(id => id.startsWith("TCC")), []);
+    const { totalAntiga, totalNova, antigaEquivalentes, novaEquivalentes } = EQUIVALENCE_DATA.metadata;
+    assert.deepEqual([totalAntiga, totalNova, antigaEquivalentes, novaEquivalentes], [65, 63, 55, 55]);
 });

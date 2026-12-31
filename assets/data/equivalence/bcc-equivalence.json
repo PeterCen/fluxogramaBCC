@@ -8,11 +8,11 @@
     "suapCode": "1787471",
     "authCode": "406de5f92c",
     "sourcePdf": "equivalencia-materias.pdf",
-    "totalAntiga": 67,
-    "totalNova": 65,
-    "antigaEquivalentes": 57,
+    "totalAntiga": 65,
+    "totalNova": 63,
+    "antigaEquivalentes": 55,
     "antigaSemCorrespondencia": 10,
-    "novaEquivalentes": 57,
+    "novaEquivalentes": 55,
     "novaSemCorrespondencia": 8
   },
   "antigaParaNova": [
@@ -1225,40 +1225,6 @@
         }
       ],
       "obs": "Optativa em ambas as grades (31,7h)."
-    },
-    {
-      "origem": {
-        "id": "TCC1",
-        "name": "TCC 1",
-        "sem": 11,
-        "h": 31.7
-      },
-      "equivalente": true,
-      "destino": {
-        "id": "TCC1",
-        "name": "TCC 1",
-        "sem": 11,
-        "h": 31.7
-      },
-      "outrosCursos": [],
-      "obs": "Trabalho de Conclusão de Curso 1 (ambas as grades)."
-    },
-    {
-      "origem": {
-        "id": "TCC2",
-        "name": "TCC 2",
-        "sem": 12,
-        "h": 31.7
-      },
-      "equivalente": true,
-      "destino": {
-        "id": "TCC2",
-        "name": "TCC 2",
-        "sem": 12,
-        "h": 31.7
-      },
-      "outrosCursos": [],
-      "obs": "Trabalho de Conclusão de Curso 2 (ambas as grades)."
     }
   ],
   "novaParaAntiga": [
@@ -2447,40 +2413,6 @@
       "destino": null,
       "outrosCursos": [],
       "obs": "Componente curricular criado na reformulação PPC 2022/2023 sem equivalência direta no PPC 2018."
-    },
-    {
-      "origem": {
-        "id": "TCC1",
-        "name": "TCC 1",
-        "sem": 11,
-        "h": 31.7
-      },
-      "equivalente": true,
-      "destino": {
-        "id": "TCC1",
-        "name": "TCC 1",
-        "sem": 11,
-        "h": 31.7
-      },
-      "outrosCursos": [],
-      "obs": "Trabalho de Conclusão de Curso 1 (ambas as grades)."
-    },
-    {
-      "origem": {
-        "id": "TCC2",
-        "name": "TCC 2",
-        "sem": 12,
-        "h": 31.7
-      },
-      "equivalente": true,
-      "destino": {
-        "id": "TCC2",
-        "name": "TCC 2",
-        "sem": 12,
-        "h": 31.7
-      },
-      "outrosCursos": [],
-      "obs": "Trabalho de Conclusão de Curso 2 (ambas as grades)."
     }
   ]
 }

@@ -50,12 +50,12 @@ Regras para mudanças:
 - **Aba de Equivalência Curricular Bidirecional (PPC 2018 ↔ PPC 2022/2023)**:
   - **Matriz Oficial Certificada**: baseada integralmente no documento formal assinado digitalmente pela Coordenação de Curso (`equivalencia-materias.pdf`, SUAP nº 1787471 · Código de Autenticação 406de5f92c · Portaria CBCC-PEP · Coordenador Prof. André Luis Olivete).
   - **Suporte Bidirecional Completo**:
-    - **Grade Antiga (PPC 2018) ➔ Grade Nova (PPC 2022/2023)**: mapeia todas as 67 disciplinas (57 equivalentes diretas e 10 sem correspondência: `EL1C1`, `LACC1`, `LOGC1`, `FDSC2`, `FNCC4`, `TBDC5`, `CEMC6`, `TESC0`, `TEPC0`, `TPWC0`).
-    - **Grade Nova (PPC 2022/2023) ➔ Grade Antiga (PPC 2018)**: mapeia todas as 65 disciplinas (57 equivalentes diretas e 8 sem correspondência: `EDG1`, `EXT1`, `EXT2`, `ACAL`, `EXT3`, `EXT4`, `TCOM`, `SMIC`).
+    - **Grade Antiga (PPC 2018) ➔ Grade Nova (PPC 2022/2023)**: mapeia as 65 disciplinas do documento (55 equivalentes diretas e 10 sem correspondência: `EL1C1`, `LACC1`, `LOGC1`, `FDSC2`, `FNCC4`, `TBDC5`, `CEMC6`, `TESC0`, `TEPC0`, `TPWC0`).
+    - **Grade Nova (PPC 2022/2023) ➔ Grade Antiga (PPC 2018)**: mapeia as 63 disciplinas do documento (55 equivalentes diretas e 8 sem correspondência: `EDG1`, `EXT1`, `EXT2`, `ACAL`, `EXT3`, `EXT4`, `TCOM`, `SMIC`).
   - **Cruzamento em Tempo Real com o Progresso do Aluno**: a tabela detecta automaticamente as disciplinas concluídas (`S.passed`) e calcula instantaneamente no topo os KPIs de horas e disciplinas aproveitadas vs. perdidas.
-  - **Simulação e Migração Automática (`⚡ Simular Migração de Matérias`)**: permite migrar o plano de estudos de um PPC para o outro com 1 clique, alternando a grade ativa sem recarregar a página e preservando apenas as disciplinas formalmente aproveitadas.
+  - **Simulação e Migração Automática (`⚡ Simular Migração de Matérias`)**: permite migrar o plano de estudos de um PPC para o outro com 1 clique, alternando a grade ativa sem recarregar a página e preservando apenas as disciplinas formalmente aproveitadas. O TCC não consta do documento oficial, então não é levado, e o aluno é avisado.
   - **Equivalências Intercursos**: exibe equivalências com outros cursos do IFSP Câmpus Presidente Epitácio (BEE — Bacharelado em Engenharia Elétrica, TPG — Processos Gerenciais, CLP — Licenciatura em Pedagogia).
-  - **Filtros e Busca**: busca em tempo real por sigla ou nome (origem e destino), filtro por semestre (1º ao 8º e Eletivas/Optativas/TCC) e filtro por status (todas, com equivalência, sem correspondência ou aprovadas pelo aluno).
+  - **Filtros e Busca**: busca em tempo real por sigla ou nome (origem e destino), filtro por semestre (1º ao 8º e Eletivas/Optativas) e filtro por status (todas, com equivalência, sem correspondência ou aprovadas pelo aluno).
 
 - **Fluxograma (Desktop, Mobile/Touch, Teclado e Fallback em Lista)**:
   - **Grafo Visual**: disciplinas em colunas por semestre (1º ao 8º), eletivas/optativas e TCC, ligadas por setas de pré-requisito.
@@ -89,7 +89,7 @@ Regras para mudanças:
 - `index.html` — aplicação única orientada a dados (abas, controles, tabelas e Content Security Policy).
 - `assets/data/courses/index.json` — catálogo manifesto dos cursos disponíveis no sistema.
 - `assets/data/courses/bcc-2022.json`, `bcc-2018.json`, `pedagogia-2023.json` — arquivos JSON independentes por curso (metadados, regras de TCC/estágio, atividades complementares e matriz curricular).
-- `assets/data/equivalence/bcc-equivalence.json` — matriz estruturada em JSON puro com as 67 disciplinas de 2018 e 65 de 2022/2023, mapeamento bidirecional e metadados de autenticidade (SUAP nº 1787471).
+- `assets/data/equivalence/bcc-equivalence.json` — matriz estruturada em JSON puro com as 65 disciplinas de 2018 e 63 de 2022/2023 (sem o TCC), mapeamento bidirecional e metadados de autenticidade (SUAP nº 1787471).
 - `assets/js/actions.js` — ações que alteram o estado `S` e `commit()`, que salva e redesenha. A interface não escreve em `S` diretamente.
 - `assets/js/courses.js` — carregador e validador de schema (`validateCourseConfig()`) dos arquivos JSON de cursos.
 - `assets/js/state.js` — estado global (`S`), persistência (`persist()`), alternância de curso sem reload (`switchCourse()`) e reexportação da API dos módulos abaixo, então quem importa de `state.js` não depende da divisão.
