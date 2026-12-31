@@ -21,17 +21,20 @@ export const sig = x => 1 / (1 + Math.exp(-x));
  * - Nota (pN): compara a proporção de pontos necessária para atingir média 6.0 com a expectativa S.expect.
  *   Se a nota máxima possível (nota + pts) for >= 4.0, a elegibilidade à IFA reduz pN em 25%.
  * - Risco combinado (p): 1 - (1 - pF) * (1 - pN).
+ * - Na 'Finalizada' não há aulas nem pontos futuros: pF é 0 ou 1, e pN não conta pontos a receber.
  */
 export function risk(r) {
+    const ended = r.fase === "Finalizada";
+    const pts = ended ? 0 : r.pts;
     const cum = r.cum;
     const prev = Math.max(r.prev, r.cum);
     const limit = Math.floor(prev * 0.25);
     const folga = limit - r.falt;
     const freq = cum ? Math.max(0, (cum - r.falt) / cum) * 100 : 100;
-    const rest = prev - cum;
+    const rest = ended ? 0 : prev - cum;
     const esp = cum ? (r.falt / cum) * rest * 0.6 : 0;
 
-    const pF = folga < 0
+    const pF = folga < 0 || (ended && freq < 75)
         ? 1
         : rest <= folga
             ? 0
@@ -40,11 +43,11 @@ export function risk(r) {
     const need = 6 - r.nota;
     let pN = need <= 0
         ? 0.02
-        : r.pts <= 0
+        : pts <= 0
             ? 1
-            : sig((need / r.pts - S.expect / 100) / 0.1);
+            : sig((need / pts - S.expect / 100) / 0.1);
 
-    if (need > 0 && r.nota + r.pts >= 4) {
+    if (need > 0 && r.nota + pts >= 4) {
         pN *= 0.75;
     }
 

@@ -364,6 +364,23 @@ test("Planejador guloso: diferença entre mode=0 (otimista) e mode=1 (reprova ri
     assert.ok(simMode1.terms[0].taken.includes("TCC2"));
 });
 
+test("Matéria finalizada não conta aulas nem pontos futuros no risco (#84)", () => {
+    const p = dados => risk({ id: "ALP1", prev: 76, cum: 76, falt: 0, pts: 0, fase: "Finalizada", ...dados }).p;
+    resetState();
+    assert.equal(p({ nota: 5, pts: 5 }), 0.75, "em IFA, com pontos que sobraram no campo");
+    assert.equal(p({ nota: 5 }), 0.75, "em IFA, sem pontos");
+    assert.equal(p({ nota: 5, cum: 40, falt: 5 }), 0.75, "aulas previstas que não foram dadas não contam");
+    assert.equal(p({ nota: 3, pts: 7 }), 1, "abaixo de 4,0");
+    assert.equal(p({ nota: 8, cum: 40, falt: 11 }), 1, "frequência de 72,5%");
+    assert.ok(p({ nota: 5, pts: 5, fase: "Consumindo" }) < 0.01, "em andamento não muda");
+
+    // A previsão com "reprovo com risco >= 50%" passa a considerar a matéria em IFA
+    resetState({ failRate: 0, current: [fixCur({ id: "ALP1", nota: 5, cum: 76, fase: "Finalizada" })] });
+    assert.equal(getState().current[0].pts, 5);
+    assert.ok(simulate(0, 1).terms[0].taken.includes("ALP1"));
+    assert.ok(!simulate(0, 0).terms.some(t => t.taken.includes("ALP1")), "o cenário mínimo supõe a aprovação");
+});
+
 test("Matéria finalizada como reprovada volta ao plano em todos os cenários", () => {
     // Falta só APRM (8º semestre, par), finalizada com nota 1; os 9 pontos restantes não contam mais
     const cenario = fase => resetState({

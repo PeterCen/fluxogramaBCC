@@ -40,6 +40,7 @@ Com `prev` = aulas previstas (aulas por semana × 19) e `cum` = aulas dadas (mat
 | Risco por nota `pN` | `0,02` se nota ≥ 6; `1` se faltam 0 pontos; senão `sig((r − expect) / 0,1)`, com `r = (6 − nota) / pontos restantes` | Modelo |
 | Desconto do IFA | `pN × 0,75` se `nota + pontos restantes ≥ 4,0` | App |
 | Risco combinado | `1 − (1 − pF)(1 − pN)` | Modelo (assume independência) |
+| Matéria "Finalizada" | sem aulas nem pontos futuros: `pF` é 0 ou 1, e os pontos restantes valem 0. Em IFA, o risco fica em 0,75 | derivado |
 
 `sig(x) = 1 / (1 + e^−x)`, e `expect` é o aproveitamento esperado nas avaliações que faltam (padrão 70%).
 
