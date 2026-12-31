@@ -2,7 +2,7 @@
  * Utilitários compartilhados pela interface: seletor, formatação, aviso e confirmação. (ui/common.js)
  */
 
-import { esc } from "../state.js";
+import { esc, C } from "../state.js";
 
 export const $ = id => document.getElementById(id);
 export const fmt = n => String(Math.round(n * 100) / 100).replace(".", ",");
@@ -25,6 +25,13 @@ export function toast(msg, isSuccess = false) {
     t.style.display = "block";
     clearTimeout(t._t);
     t._t = setTimeout(() => { t.style.display = "none"; }, 3500);
+}
+
+/** Avisa quais matérias saíram de "Cursando agora" por terem sido marcadas como aprovadas. */
+export function toastRemovedFromCurrent(ids) {
+    if (!ids.length) return;
+    const names = ids.map(id => C[id].name).join(", ");
+    toast(`${names}: aprovada(s) e fora de "Cursando agora".`, true);
 }
 
 /** Confirmação em dois cliques no próprio botão (evita bloqueio de window.confirm em iframes). */

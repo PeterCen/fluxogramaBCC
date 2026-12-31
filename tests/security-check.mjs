@@ -406,7 +406,7 @@ console.log("\n🛡️ [3/4] Testando sanitizeState() contra JSON malicioso impo
 const maliciousJson = JSON.parse(`{
     "version": "<script>alert(1)</script>",
     "curriculo": "__proto__",
-    "passed": ["ALP1", "<img src=x onerror=alert(1)>", "toString", "constructor", "__proto__", "TCC"],
+    "passed": ["COEX", "<img src=x onerror=alert(1)>", "toString", "constructor", "__proto__", "TCC"],
     "electivePlan": ["TPRO", "<svg onload=alert(1)>", "valueOf"],
     "startYear": "\\"><script>alert(1)</script>",
     "startHalf": "<img src=x onerror=alert(1)>",
@@ -490,7 +490,7 @@ const maliciousJson = JSON.parse(`{
 const clean = sanitizeState(maliciousJson, "nova");
 
 assert.equal(clean.curriculo, "nova");
-assert.deepEqual(clean.passed, ["ALP1", "TCC1", "TCC2"]);
+assert.deepEqual(clean.passed, ["COEX", "TCC1", "TCC2"]);
 assert.deepEqual(clean.electivePlan, ["TPRO"]);
 assert.equal(typeof clean.startYear, "number");
 assert.ok(clean.startYear >= 2020 && clean.startYear <= 2060);
@@ -549,7 +549,7 @@ console.log("\n🌐 [4/4] Testando renderização DOM completa com entradas mali
 const xssPayloadJson = {
     version: 1,
     curriculo: "nova",
-    passed: ["ALP1"],
+    passed: ["COEX"], // diferente da matéria em curso: aprovada sai de "Cursando agora"
     current: [{ id: "ALP1", nota: 5, pts: 5, prev: 76, cum: 76, falt: 0 }],
     tasks: [{
         id: "t1",

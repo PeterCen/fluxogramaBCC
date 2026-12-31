@@ -1009,6 +1009,31 @@ test("Ações de Cursando agora", () => {
     assert.deepEqual(getState().passed, [], "reprovada não entra no histórico");
 });
 
+test("Matéria aprovada sai de \"Cursando agora\" (#73)", () => {
+    const emCurso = () => getState().current.map(r => r.id);
+
+    // Aprovação direta: só a matéria aprovada sai
+    resetState({ current: [{ id: "ALP1", nota: 5 }, { id: "COEX" }] });
+    assert.deepEqual(actions.approve("ALP1"), ["ALP1"], "retorna as que saíram de Cursando agora");
+    assert.deepEqual(emCurso(), ["COEX"]);
+    assert.deepEqual(actions.approve("ALP1"), [], "aprovar de novo não tira mais nada");
+
+    // Em cascata: os pré-requisitos em curso saem junto
+    resetState({ current: [{ id: "ALP1" }, { id: "ALP2" }, { id: "COEX" }] });
+    assert.deepEqual(actions.approve("ALP2").sort(), ["ALP1", "ALP2"]);
+    assert.deepEqual(emCurso(), ["COEX"]);
+
+    // Checkpoint rápido
+    resetState({ current: [{ id: "ALP1" }, { id: "ALP2" }] });
+    assert.deepEqual(actions.approveUpToSemester(1), ["ALP1"]);
+    assert.deepEqual(emCurso(), ["ALP2"]);
+
+    // Estado salvo com a matéria nas duas listas é corrigido ao carregar
+    const salvo = sanitizeState({ passed: ["ALP1"], current: [{ id: "ALP1" }, { id: "ALP2" }] }, "nova");
+    assert.deepEqual(salvo.passed, ["ALP1"]);
+    assert.deepEqual(salvo.current.map(r => r.id), ["ALP2"]);
+});
+
 test("Ações de atividades (Prazos)", () => {
     resetState({ current: [{ id: "ALP2" }] });
     const base = { subj: "ALP2", type: "prova", title: "P1", due: "2026-12-10", pts: 4, eff: 3 };

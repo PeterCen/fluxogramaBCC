@@ -33,12 +33,21 @@ export function commit() {
 
 // ---------- APROVADAS E ELETIVAS ----------
 
-/** Marca a disciplina como aprovada, junto com todos os seus pré-requisitos. */
-export function approve(id) {
-    const P = new Set(S.passed);
-    P.add(id);
-    anc(id).forEach(x => P.add(x));
+/**
+ * Põe as disciplinas no histórico e as tira de "Cursando agora": uma matéria não fica nas duas listas.
+ * Retorna os ids que saíram de "Cursando agora".
+ */
+function moveToPassed(ids) {
+    const P = new Set([...S.passed, ...ids]);
+    const removed = (S.current || []).filter(r => P.has(r.id)).map(r => r.id);
     S.passed = [...P];
+    S.current = (S.current || []).filter(r => !P.has(r.id));
+    return removed;
+}
+
+/** Marca a disciplina como aprovada, junto com todos os seus pré-requisitos (ver `moveToPassed`). */
+export function approve(id) {
+    return moveToPassed([id, ...anc(id)]);
 }
 
 /** Desmarca a aprovação da disciplina e de todas as que dependem dela. */
@@ -49,11 +58,9 @@ export function unapprove(id) {
     S.passed = [...P];
 }
 
-/** Marca como aprovadas as obrigatórias e estágios até o semestre `n`. */
+/** Marca como aprovadas as obrigatórias e estágios até o semestre `n` (ver `moveToPassed`). */
 export function approveUpToSemester(n) {
-    const P = new Set(S.passed);
-    OBR.concat(EST).filter(i => C[i].sem <= n).forEach(i => P.add(i));
-    S.passed = [...P];
+    return moveToPassed(OBR.concat(EST).filter(i => C[i].sem <= n));
 }
 
 /** Alterna a escolha manual de uma disciplina eletiva (★). */

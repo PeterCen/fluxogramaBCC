@@ -3,7 +3,7 @@
  */
 
 import { CURS, KEY, CUR, HAS_TCC, AC_REQ, esc, S, switchCourse, persist } from "../state.js";
-import { confirma, $ } from "./common.js";
+import { confirma, toastRemovedFromCurrent, $ } from "./common.js";
 import { inspectCard, build } from "./flow.js";
 import { commit, clearProgress, approveUpToSemester, setPref } from "../actions.js";
 
@@ -77,7 +77,7 @@ export function initSettingsEvents() {
     $("quick").onchange = e => {
         const n = +e.target.value;
         if (!n) return;
-        approveUpToSemester(n);
+        toastRemovedFromCurrent(approveUpToSemester(n));
         e.target.value = "";
         commit();
     };

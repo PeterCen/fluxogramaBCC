@@ -139,7 +139,8 @@ export function sanitizeState(raw, curKey = KEY) {
         (Array.isArray(raw.electivePlan) ? raw.electivePlan : [])
             .filter(i => hasCourse(i, cMap))
     )];
-    const seenCur = new Set();
+    // Aprovada não fica em curso: corrige também estados salvos com a matéria nas duas listas
+    const seenCur = new Set(passed);
     const current = (Array.isArray(raw.current) ? raw.current : [])
         .filter(r => r && typeof r === "object" && hasCourse(r.id, cMap) && !seenCur.has(r.id) && seenCur.add(r.id))
         .map(r => fixCur(r, cMap));
