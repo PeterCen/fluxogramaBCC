@@ -133,7 +133,7 @@ export function syncSubjectGrades() {
         const sumGradedPts = graded.reduce((acc, t) => acc + (parseFloat(t.pts) || 0), 0);
         const sumPendingPts = pendingOrEvaluating.reduce((acc, t) => acc + (parseFloat(t.pts) || 0), 0);
 
-        r.nota = Math.round(sumGot * 100) / 100;
+        r.nota = Math.min(10, Math.round(sumGot * 100) / 100);
 
         if (pendingOrEvaluating.length > 0) {
             r.pts = Math.round(Math.max(sumPendingPts, 10 - sumGradedPts) * 100) / 100;

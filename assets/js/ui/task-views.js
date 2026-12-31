@@ -79,8 +79,6 @@ export function renderTasksList(plan, today) {
 
         return (
             `<tr data-id="${esc(t.id)}" class="${esc(rowCls)}">` +
-            `</select>` +
-            `</td>` +
             `<td>` +
             `<div class="tr-task-title-cell">` +
             `<span class="tag-type tag-${esc(typeClass)}">${esc(TYPE_ICON[safeType] || "📌")} ${esc(TYPE_LABEL[safeType] || "Outro")}</span>` +
@@ -102,7 +100,7 @@ export function renderTasksList(plan, today) {
             `<div class="note">${esc(fmt(t.pts))} pts (${esc(weightPct)}% da matéria)</div>` +
             `</td>` +
 
-            //coluna de Esforço
+            // coluna de Esforço
             `<td>` +
             `<div class="tr-eff-cell">` +
             `<input type="number" min="0.5" step="0.5" class="tr-in-eff" data-act="set-eff" value="${esc(t.eff)}"> h` +
@@ -119,18 +117,17 @@ export function renderTasksList(plan, today) {
             `${st === "avaliando" ? `<div class="note" style="color:#f59e0b">⏳ Aguardando nota</div>` : ""}` +
             `${st === "avaliada" && t.got != null ? `<div class="note" style="color:var(--ok)">✓ Nota lançada</div>` : ""}` +
             `</td>` +
-            
-            
-            
+
             // coluna de Status
             `<td style="text-align:center">` +
             `<select class="tag-status status-${esc(st)}" data-act="set-status" title="Alterar status da avaliação">` +
             `<option value="pendente"${st === "pendente" ? " selected" : ""}>⏳ A Fazer</option>` +
             `<option value="avaliando"${st === "avaliando" ? " selected" : ""}>🔍 Avaliando</option>` +
             `<option value="avaliada"${st === "avaliada" ? " selected" : ""}>✅ Avaliada</option>` +
+            `</select>` +
             `</td>` +
-            
-            //campo de ação
+
+            // coluna de Ações
             `<td style="text-align:center"><button class="x" data-act="rm" title="Excluir avaliação">✕</button></td>` +
             `</tr>`
         );

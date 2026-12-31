@@ -122,6 +122,16 @@ export function removeCurrent(id) {
 
 // ---------- ATIVIDADES (PRAZOS) ----------
 
+const MAX_GRADE = 10;
+
+/** Sem avaliações, a nota vinculada não tem mais de onde vir: volta ao valor inicial. */
+function resetGradeWithoutTasks(subj) {
+    const item = (S.current || []).find(r => r.id === subj);
+    if (item && item.autoGrade !== false && !S.tasks.some(t => t.subj === subj)) {
+        Object.assign(item, { nota: 0, pts: MAX_GRADE });
+    }
+}
+
 const findTask = id => (S.tasks || []).find(t => t.id === id);
 
 /**
@@ -130,14 +140,20 @@ const findTask = id => (S.tasks || []).find(t => t.id === id);
  */
 export function saveTask({ subj, type, status, title, due, pts, got, eff }, editingId = null) {
     let st = status;
-    if (got !== null) st = "avaliada";
-    else if (st === "avaliada") st = "avaliando";
+    if (got !== null) {
+        got = Math.min(MAX_GRADE, got);
+        st = "avaliada";
+    } else if (st === "avaliada") st = "avaliando";
     const done = st === "avaliando" || st === "avaliada";
     const fields = { subj, type, status: st, title, due, pts, got, eff, done };
 
     if (editingId) {
         const t = findTask(editingId);
-        if (t) Object.assign(t, fields);
+        if (t) {
+            const previousSubj = t.subj;
+            Object.assign(t, fields);
+            resetGradeWithoutTasks(previousSubj);
+        }
     } else {
         const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         S.tasks.push({ id, ...fields });
@@ -168,7 +184,7 @@ export function setTaskGrade(id, text) {
         t.got = null;
         if (t.status === "avaliada") t.status = "avaliando";
     } else {
-        t.got = Math.max(0, parseFloat(text) || 0);
+        t.got = Math.min(MAX_GRADE, Math.max(0, parseFloat(text) || 0));
         t.status = "avaliada";
         t.done = true;
     }
@@ -188,7 +204,9 @@ export function setTaskEffort(id, eff) {
 
 /** Exclui a atividade. */
 export function removeTask(id) {
-    S.tasks = (S.tasks || []).filter(t => t.id !== id);
+    const t = findTask(id);
+    S.tasks = (S.tasks || []).filter(x => x.id !== id);
+    if (t) resetGradeWithoutTasks(t.subj);
 }
 
 // ---------- HORÁRIOS ----------

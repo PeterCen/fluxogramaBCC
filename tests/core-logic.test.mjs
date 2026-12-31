@@ -1093,6 +1093,59 @@ test("Ações de atividades (Prazos)", () => {
     assert.deepEqual(getState().tasks, []);
 });
 
+test("Nota vinculada acompanha a exclusão e a troca de matéria das avaliações", () => {
+    const nota = id => {
+        syncSubjectGrades();
+        const { nota: n, pts } = getState().current.find(r => r.id === id);
+        return [n, pts];
+    };
+    const prova = { type: "prova", status: "avaliada", title: "P1", due: "2026-12-20", pts: 5, got: 4, eff: 1 };
+
+    resetState({ current: [{ id: "ALP1" }, { id: "COEX" }] });
+    actions.saveTask({ ...prova, subj: "ALP1" });
+    const { id } = getState().tasks[0];
+    assert.deepEqual(nota("ALP1"), [4, 5]);
+    actions.saveTask({ ...prova, subj: "COEX" }, id);
+    assert.deepEqual([nota("ALP1"), nota("COEX")], [[0, 10], [4, 5]]);
+    actions.removeTask(id);
+    assert.deepEqual(nota("COEX"), [0, 10]);
+
+    // Nota manual (desvinculada) não é apagada
+    actions.saveTask({ ...prova, subj: "ALP1" });
+    actions.updateCurrent("ALP1", { autoGrade: false, nota: 7, pts: 3 });
+    actions.removeTask(getState().tasks[0].id);
+    assert.deepEqual(nota("ALP1"), [7, 3]);
+});
+
+test("Notas de avaliações ficam entre 0 e 10", () => {
+    resetState({ current: [{ id: "ALP1" }] });
+    actions.saveTask({ subj: "ALP1", type: "prova", status: "pendente", title: "P1", due: "", pts: 10, got: 12, eff: 1 });
+    const [t] = getState().tasks;
+    assert.equal(t.got, 10);
+    actions.setTaskGrade(t.id, "55");
+    assert.equal(t.got, 10);
+    actions.saveTask({ subj: "ALP1", type: "prova", status: "avaliada", title: "Extra", due: "", pts: 1, got: 1, eff: 1 });
+    syncSubjectGrades();
+    assert.equal(getState().current[0].nota, 10, "a soma das notas não passa de 10");
+});
+
+test("Linhas da lista de Prazos têm as tags fechadas", () => {
+    resetState({
+        current: [{ id: "ALP1" }],
+        trFilterStatus: "all",
+        tasks: ["pendente", "avaliando", "avaliada"].map(status => (
+            { subj: "ALP1", title: status, status, got: status === "avaliada" ? 2 : null, due: "2026-12-20" }
+        ))
+    });
+    actions.commit();
+    const html = getMockEl("trListBody").innerHTML;
+    for (const tag of ["tr", "td", "select", "option", "div", "span", "button"]) {
+        const abre = html.match(new RegExp(`<${tag}[ >]`, "g")).length;
+        assert.equal(html.split(`</${tag}>`).length - 1, abre, `<${tag}>`);
+    }
+    assert.equal(html.match(/<td[ >]/g).length, 3 * 8, "8 colunas por linha, como no cabeçalho");
+});
+
 test("Ações de Horários e Atividades Complementares", () => {
     resetState({ passed: ["ALP1"] });
     actions.setScheduleCell("0-0", "id", "ALP2");
