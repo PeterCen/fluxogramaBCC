@@ -68,21 +68,18 @@ export function toPlan(passed) {
     return plan;
 }
 
-/** Calcula a carga horária acumulada que conta para o gatilho de liberação do TCC. */
-export const gateH = P => {
-    const obrEstH = OBR.concat(EST)
-        .filter(i => P.has(i))
-        .reduce((acc, i) => acc + C[i].h, 0);
-    if (S.tccBase === "obr") return obrEstH;
+const sumH = (ids, P) => ids.filter(i => P.has(i)).reduce((acc, i) => acc + C[i].h, 0);
 
-    const eletH = ELETIVAS
-        .filter(i => P.has(i))
-        .slice(0, CUR.eletNeed || 2)
-        .reduce((acc, i) => acc + C[i].h, 0);
-    return obrEstH + eletH + acH();
+/** Carga cumprida do curso, sem o TCC: obrigatórias, estágios, eletivas exigidas e atividades complementares. */
+export const doneH = P => {
+    const elet = ELETIVAS.filter(i => P.has(i)).slice(0, CUR.eletNeed || 2);
+    return sumH(OBR, P) + sumH(EST, P) + sumH(elet, P) + acH();
 };
 
-/** Calcula a carga horária mínima exigida para liberar o TCC 1 (padrão 75%). */
+/** Carga cumprida que conta para liberar o TCC 1, na mesma base de `gateNeed`. */
+export const gateH = P => S.tccBase === "obr" ? sumH(OBR, P) : doneH(P);
+
+/** Carga mínima exigida para liberar o TCC 1 (padrão: 75% das obrigatórias, regra do PPC 2022). */
 export const gateNeed = () =>
     (CUR.tccPct || 0.75) * (S.tccBase === "obr" ? OBR_H : CUR.totalH);
 

@@ -1623,11 +1623,6 @@ test("Auditoria: o plano mínimo do curso do zero tem 8 semestres, como no PPC, 
 
 // ---- Divergências conhecidas (ver "Achados" em docs/FORMULAS.md) ----
 
-test("A liberação do TCC deve seguir o PPC 2022 (75% das disciplinas obrigatórias)",
-    { todo: "o padrão é 75% da carga total, 188 h mais exigente (docs/FORMULAS.md, achado 1)" }, () => {
-        assert.equal(defaultState("nova").tccBase, "obr");
-    });
-
 test("A matriz de equivalência deve conter apenas linhas do documento oficial",
     { todo: "TCC1 e TCC2 foram acrescentados, com 31,7 h, e não constam do PDF (docs/FORMULAS.md, achado 4)" }, () => {
         const ids = lista => lista.flatMap(i => [i.origem?.id, i.destino?.id]).filter(Boolean);
@@ -1648,4 +1643,34 @@ test("Risco por faltas é 0 quando não dá mais para passar do limite (#79)", (
     assert.equal(pF(74, 17), 0, "restam 2 aulas e 2 de folga: nem faltando às duas passa");
     // Restam 3 aulas e 2 de folga: esp = 17/73 * 3 * 0,6 = 0,419178; sig((0,419178 - 2,5) / 1,2) = 0,150083
     perto(pF(73, 17), 0.150083, "ainda dá para passar do limite");
+});
+
+test("A liberação do TCC segue o PPC 2022: 75% das disciplinas obrigatórias (#78)", () => {
+    assert.equal(defaultState("nova").tccBase, "obr");
+    resetState();
+    // 196 aulas obrigatórias: são precisas 147 (75%). Eletivas e complementares não contam
+    const ate = alvo => {
+        const P = new Set();
+        let aulas = 0;
+        for (const id of OBR) {
+            if (aulas + C[id].aulas <= alvo) { P.add(id); aulas += C[id].aulas; }
+        }
+        return [P, aulas];
+    };
+    const [abaixo, aulasAbaixo] = ate(146);
+    const [exato, aulasExato] = ate(148);
+    assert.deepEqual([aulasAbaixo, aulasExato], [146, 148]);
+    abaixo.add("TPRO").add("INFR");
+    getState().acDone = true;
+    assert.equal(tccOpen(abaixo), false, "146 de 147 aulas, mesmo com eletivas e complementares");
+    getState().acDone = false;
+    assert.equal(tccOpen(exato), true, "148 aulas");
+    getState().tccBase = "total";
+    assert.equal(tccOpen(exato), false, "a base total, opcional, é mais exigente");
+});
+
+test("Estado antigo passa a usar a base do TCC do PPC, e a escolha do aluno é mantida (#78)", () => {
+    const antigo = sanitizeState({ version: 1, tccBase: "total" }, "nova");
+    assert.deepEqual([antigo.version, antigo.tccBase], [2, "obr"], "\"total\" era o padrão antigo");
+    assert.equal(sanitizeState({ ...antigo, tccBase: "total" }, "nova").tccBase, "total", "a escolha do aluno é mantida");
 });

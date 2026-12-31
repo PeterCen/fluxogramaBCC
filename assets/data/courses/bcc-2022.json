@@ -19,7 +19,7 @@
   "eletHeaderSub": "126,6h de eletivas",
   "eletDef": ["TPRO", "INFR", "TCOM"],
   "eletivas": ["TPRO", "INFR", "TCOM"],
-  "tccLbl": "libera com 75% da carga",
+  "tccLbl": "libera com 75% das obrigatórias",
   "acSections": {
     "I": "Pesquisa e inovação tecnológica",
     "II": "Extensão",

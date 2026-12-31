@@ -59,7 +59,7 @@ Prioridade automática: Alta quando o risco está entre 15% e 75%, senão Baixa 
 | Escolha das matérias | caminho crítico: maior `depth` primeiro, depois menor semestre; até `maxLoad` por semestre | App |
 | Matérias em curso | assumidas aprovadas (cenário mínimo), ou reprovadas se risco ≥ 50% | App |
 | Matéria finalizada como reprovada | volta ao plano em todos os cenários, inclusive no Monte Carlo | derivado da situação final |
-| TCC 1, PPC 2022 | libera com 75% da carga (base configurável) | PPC fala em "75% das disciplinas obrigatórias" (achado 1) |
+| TCC 1, PPC 2022 | libera com 75% das horas das disciplinas obrigatórias (opção: carga total do curso, mais exigente) | PPC ("75% das disciplinas obrigatórias", medidas em horas) |
 | TCC, PPC 2018 | libera se as disciplinas restantes couberem em 2 semestres (`restantes ≤ 2 × maxLoad`) | PPC, de forma aproximada (achado 6) |
 | TCC 2 | exige o TCC 1 | Matriz do curso (pré-requisito) |
 | Estágio (Pedagogia) | libera com 35% da carga total mínima | PPC, de forma aproximada (achado 6) |
@@ -145,7 +145,7 @@ total do PPC.
 
 | # | Achado | Gravidade | Situação |
 |---|---|---|---|
-| 1 | **Base do TCC.** O PPC 2022 libera o TCC após "75% das disciplinas obrigatórias" (2327,5 h). O padrão do app é 75% da **carga total** (2515,6 h, contando eletivas e complementares), 188 h mais exigente, o que atrasa a previsão. A opção `obr` é a que mais se aproxima do PPC. Além disso, na opção `obr` o numerador inclui estágios e o denominador não (sem efeito hoje). | Média | Aberto (teste `todo`) |
+| 1 | **Base do TCC.** O PPC 2022 libera o TCC após "75% das disciplinas obrigatórias" (2327,5 h). O padrão do app era 75% da **carga total** (2515,6 h, contando eletivas e complementares), 188 h mais exigente. Além disso, na opção `obr` o numerador incluía estágios e o denominador não. | Média | Corrigido (#78) |
 | 2 | **IFA e NAF.** Os três PPCs usam IFA (Instrumento Final de Avaliação), e o app dizia NAF. O desconto de 25% no risco é escolha do app. | Baixa | Corrigido nos textos |
 | 3 | **Risco por faltas sem aulas restantes.** Quando `cum = prev`, a curva dava `pF = 0,40` em exatamente 25% de faltas e `0,22` com folga 1, embora o aluno já estivesse aprovado por frequência. O risco agora é 0 sempre que faltar a todas as aulas restantes não passaria do limite. | Média | Corrigido (#79) |
 | 4 | **Equivalência.** As linhas TCC1 e TCC2 da matriz "oficial" **não constam do PDF** da portaria. Foram acrescentadas pelo projeto com 31,7 h, mas o TCC vale 30 h (PPC 2022) e 50 h (PPC 2018). Elas entram nos KPIs de horas aproveitadas. | Média | Aberto (teste `todo`) |

@@ -43,7 +43,7 @@ export function syncSettingsControls() {
     $("failV").textContent = S.failRate + "%";
     $("parity").checked = S.respectParity;
     $("ac").checked = S.acDone;
-    $("tccBase").value = S.tccBase || "total";
+    $("tccBase").value = S.tccBase || "obr";
     $("expect").value = S.expect;
     $("expV").textContent = S.expect + "%";
     $("scen").value = S.scen || 0;
