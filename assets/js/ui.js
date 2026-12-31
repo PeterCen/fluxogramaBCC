@@ -6,7 +6,7 @@
  */
 
 import { CUR, C, OBR, EST, TCC_IDS, ELETIVAS, AC_REQ, esc, S } from "./state.js";
-import { risk, acTotal } from "./risk.js";
+import { riskMap, acTotal } from "./risk.js";
 import { label, electivesPlanned, passedSet, simulate, monte } from "./planner.js";
 import { renderFlow } from "./ui/flow.js";
 import { initFlowControls } from "./ui/flow-panels.js";
@@ -58,7 +58,8 @@ export function update() {
     const min = best.n;
     const mc = monte(S.failRate / 100);
     const activeCurList = (S.current || []).filter(r => !P.has(r.id));
-    const exp = activeCurList.reduce((s, r) => s + risk(r).p, 0);
+    const rm = riskMap();
+    const exp = activeCurList.reduce((s, r) => s + rm[r.id], 0);
 
     const fin = n => (n === Infinity ? "—" : label(n - 1));
     const f = n => (n === Infinity ? "∞" : n);

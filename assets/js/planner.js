@@ -21,7 +21,7 @@ import {
     depth,
     anc
 } from "./state.js";
-import { riskMap, acH, getFinStatus } from "./risk.js";
+import { riskMap, acH, getFinStatus, isFailed } from "./risk.js";
 
 /** Retorna a paridade (1 = ímpar/1º sem, 2 = par/2º sem) do k-ésimo semestre futuro. */
 export const half = k => ((S.startHalf - 1 + k) % 2) + 1;
@@ -134,6 +134,7 @@ export const seed = () => {
  *   0 = assume aprovação em todas;
  *   1 = reprova matérias com risco >= 50%;
  *   2 = sorteia aprovação pelo risco individual usando `rng()`.
+ *   Em todos os modos, a matéria finalizada como reprovada volta ao plano.
  * @param {Object} rm Mapa de risco das matérias em curso.
  * @param {Object} [opts] Ajustes opcionais, usados para simular cenários hipotéticos:
  *   `passed` (Set) parte destas aprovadas e ignora as matérias em curso;
@@ -146,6 +147,7 @@ export function simulate(fail, mode = 0, rm = riskMap(), opts = {}) {
     const passed = opts.passed ? new Set(opts.passed) : passedSet();
     if (!opts.passed) {
         (S.current || []).forEach(r => {
+            if (isFailed(r)) return;
             const p = rm[r.id] ?? 0;
             if (mode === 0 || (mode === 1 && p < 0.5) || (mode === 2 && rng() >= p)) {
                 passed.add(r.id);

@@ -364,6 +364,29 @@ test("Planejador guloso: diferença entre mode=0 (otimista) e mode=1 (reprova ri
     assert.ok(simMode1.terms[0].taken.includes("TCC2"));
 });
 
+test("Matéria finalizada como reprovada volta ao plano em todos os cenários", () => {
+    // Falta só APRM (8º semestre, par), finalizada com nota 1; os 9 pontos restantes não contam mais
+    const cenario = fase => resetState({
+        startHalf: 2,
+        failRate: 0,
+        acDone: true,
+        passed: ORDER.filter(id => id !== "APRM" && C[id].kind !== "op"),
+        current: [{ id: "APRM", nota: 1, pts: 9, fase }]
+    });
+
+    cenario("Finalizada");
+    assert.equal(script.riskMap().APRM, 1, "a reprovação já aconteceu");
+    for (const mode of [0, 1, 2]) {
+        assert.deepEqual(simulate(0, mode).terms.map(t => t.taken), [["APRM"]], `mode ${mode}`);
+    }
+    assert.deepEqual(monte(0), { med: 1, p90: 1 });
+
+    // Ainda em andamento, o cenário otimista continua supondo a aprovação
+    cenario("Consumindo");
+    assert.equal(simulate(0, 0).n, 0);
+    assert.ok(script.riskMap().APRM < 0.5);
+});
+
 test("Planejador guloso: curso 100% concluído retorna 0 semestres restantes", () => {
     const allRequired = [...OBR, "TPRO", "INFR", "TCC1", "TCC2"];
     resetState({ passed: allRequired, acDone: true });

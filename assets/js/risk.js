@@ -74,11 +74,14 @@ export function getFinStatus(r) {
     return { status: "fail", label: "Reprovada", cls: "r", text: "✕ Reprovada", reason, k };
 }
 
+/** Indica se a matéria foi finalizada como reprovada: o resultado já é conhecido, não é mais um risco. */
+export const isFailed = r => r.fase === "Finalizada" && getFinStatus(r).status === "fail";
+
 /** Retorna um mapa `{ [idDisciplina]: probabilidadeDeReprovar }` para todas as disciplinas em curso. */
 export const riskMap = () => {
     const map = {};
     (S.current || []).forEach(r => {
-        map[r.id] = risk(r).p;
+        map[r.id] = isFailed(r) ? 1 : risk(r).p;
     });
     return map;
 };
