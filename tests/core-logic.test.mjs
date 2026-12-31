@@ -1057,6 +1057,13 @@ test("Matéria aprovada sai de \"Cursando agora\" (#73)", () => {
     assert.deepEqual(salvo.current.map(r => r.id), ["ALP2"]);
 });
 
+test("Todas as prioridades manuais sobrevivem ao recarregar", () => {
+    for (const prio of script.PRIO) {
+        assert.equal(sanitizeState({ current: [{ id: "ALP1", prio }] }, "nova").current[0].prio, prio);
+    }
+    assert.equal(fixCur({ id: "ALP1", prio: "inválida" }).prio, "Auto");
+});
+
 test("Ações de atividades (Prazos)", () => {
     resetState({ current: [{ id: "ALP2" }] });
     const base = { subj: "ALP2", type: "prova", title: "P1", due: "2026-12-10", pts: 4, eff: 3 };

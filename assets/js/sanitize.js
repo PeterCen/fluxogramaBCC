@@ -83,7 +83,7 @@ export const fixCur = (r, cMap = C) => {
     const pts = Math.round(clampNum(r.pts, 0, 10, Math.max(0, 10 - nota)) * 100) / 100;
     const defFalt = Math.round((1 - clampNum(r.freq, 0, 100, 100) / 100) * cum);
     const falt = clampInt(r.falt, 0, 1000, defFalt);
-    const prio = PRIO.includes(r.prio) && r.prio !== "Média" ? r.prio : "Auto";
+    const prio = PRIO.includes(r.prio) ? r.prio : "Auto";
     const fase = FASE.includes(r.fase) ? r.fase : "Consumindo";
     const autoGrade = typeof r.autoGrade === "boolean" ? r.autoGrade : true;
     return { id: r.id, nota, pts, prev, cum, falt, prio, fase, autoGrade };
