@@ -1228,6 +1228,31 @@ test("clearProgress apaga todo o progresso da grade e mantém as configurações
     assert.equal(ENROLL_STATE.analysisRun, false, "a análise da inscrição é descartada");
 });
 
+test("Arquivo vinculado recebe a última mudança, mesmo feita durante uma gravação", async () => {
+    resetState();
+    const gravados = [];
+    const pausa = () => new Promise(resolve => { setTimeout(resolve, 5); });
+    script.setFileHandle({
+        name: "estado.json",
+        createWritable: async () => ({
+            async write(txt) { await pausa(); gravados.push(JSON.parse(txt).maxLoad); },
+            async close() { }
+        })
+    });
+    try {
+        for (const maxLoad of [5, 6, 7]) {
+            actions.setPref("maxLoad", maxLoad);
+            script.persist();
+            await Promise.resolve().then(() => { }).then(() => { });
+        }
+        await new Promise(resolve => { setTimeout(resolve, 60); });
+    } finally {
+        script.setFileHandle(null);
+    }
+    assert.equal(gravados.at(-1), 7);
+    assert.ok(gravados.length <= 2, "mudanças seguidas são reunidas em uma única gravação");
+});
+
 // ============================================================================
 // AUDITORIA DE FÓRMULAS (#71)
 // Valores esperados calculados por fora do app (ver docs/FORMULAS.md). Os testes `todo`
