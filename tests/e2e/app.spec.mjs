@@ -137,6 +137,30 @@ test("carregar um backup de outro curso troca o curso do app", async ({ page }) 
     await expect(card(page, pedagogia.raw[0][0])).toHaveClass(/passed/);
 });
 
+test("aprovar libera o horário da matéria, e \"Avaliada\" pede a nota", async ({ page }) => {
+    await abrir(page);
+    await card(page, "COEX").locator('[data-card-act="cur"]').click();
+    await irParaAba(page, "t-hor");
+    const horario = page.locator('#horBody select[data-c="0-0"]');
+    await horario.selectOption("COEX");
+    await expect(horario).toHaveValue("COEX");
+
+    await irParaAba(page, "t-tr");
+    await page.locator("#btnToggleForm").click();
+    await page.locator("#trSubj").selectOption("COEX");
+    await page.locator("#trTitle").fill("Prova 1");
+    await page.locator("#trAdd").click();
+    const status = page.locator('#trListBody [data-act="set-status"]');
+    await status.selectOption("avaliada");
+    await expect(page.locator("#toast")).toContainText("Lance a nota");
+    await expect(status).toHaveValue("avaliando");
+
+    await irParaAba(page, "t-flow");
+    await card(page, "COEX").click();
+    await irParaAba(page, "t-hor");
+    await expect(horario).toHaveValue("");
+});
+
 test("rejeita um arquivo JSON que não é um backup", async ({ page }) => {
     await abrir(page);
     await irParaAba(page, "t-cfg");

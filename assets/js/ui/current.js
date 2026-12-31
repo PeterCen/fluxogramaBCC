@@ -236,6 +236,8 @@ export function initCurrentEvents() {
         }
         if (k === "falt" && r.prev && r.falt > r.prev) {
             toast("Faltas não podem passar das aulas previstas.");
+        } else if ((k === "falt" || k === "cum") && r.falt > r.cum) {
+            toast("Há mais faltas do que aulas cumpridas. Confira os dois valores.");
         }
         commit();
     };

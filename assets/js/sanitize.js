@@ -153,7 +153,7 @@ export function sanitizeState(raw, curKey = KEY) {
     if (rawCells && typeof rawCells === "object" && !Array.isArray(rawCells)) {
         for (const [k, v] of Object.entries(rawCells)) {
             if (/^[0-4]-[0-4]$/.test(k) && v && typeof v === "object" && !Array.isArray(v)) {
-                const cid = hasCourse(v.id, cMap) ? v.id : "";
+                const cid = hasCourse(v.id, cMap) && !passed.includes(v.id) ? v.id : "";
                 const sala = typeof v.sala === "string" ? v.sala.trim().slice(0, 60) : "";
                 if (cid || sala) cells[k] = { id: cid, sala };
             }

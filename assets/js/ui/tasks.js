@@ -6,7 +6,7 @@ import { C, VALID_VIEWS_TR, esc, S, taskStatus } from "../state.js";
 import { ymd, pd, addDays, planTasks } from "../calendar.js";
 import { bindTablist } from "./tabs.js";
 import { renderTasksList, renderTasksSubjects, renderCal } from "./task-views.js";
-import { $ } from "./common.js";
+import { toast, $ } from "./common.js";
 import { commit, saveTask, setTaskStatus, setTaskGrade, setTaskPoints, setTaskEffort, removeTask, setPref } from "../actions.js";
 
 // ---------- ABA: PRAZOS (TAREFAS, PROVAS, NOTAS E CALENDÁRIO) ----------
@@ -223,7 +223,10 @@ export function initTaskEvents() {
             if (!t) return;
 
             if (act === "set-status") {
-                setTaskStatus(id, e.target.value);
+                const wanted = e.target.value;
+                if (setTaskStatus(id, wanted).status !== wanted) {
+                    toast("Lance a nota obtida para marcar como Avaliada.");
+                }
                 commit();
             } else if (act === "set-got") {
                 setTaskGrade(id, e.target.value.trim());

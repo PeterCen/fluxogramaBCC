@@ -1057,6 +1057,53 @@ test("Matéria aprovada sai de \"Cursando agora\" (#73)", () => {
     assert.deepEqual(salvo.current.map(r => r.id), ["ALP2"]);
 });
 
+test("Matéria que sai de \"Cursando agora\" libera Horários, o filtro e o plano de estudo", () => {
+    const amanha = script.ymd(script.addDays(new Date(), 5));
+    const preparar = () => resetState({
+        weekend: true,
+        current: [{ id: "ALP1" }, { id: "COEX" }],
+        trFilterSubj: "ALP1",
+        hor: { cells: { "0-0": { id: "ALP1", sala: "B1" }, "0-1": { id: "ALP1" }, "0-2": { id: "COEX", sala: "B2" } } },
+        tasks: ["ALP1", "COEX"].map(subj => (
+            { id: `t_${subj}`, subj, type: "prova", status: "pendente", title: "P1", due: amanha, pts: 5, eff: 2 }
+        ))
+    });
+    const saidas = {
+        aprovar: () => actions.approve("ALP1"),
+        atalho: () => actions.approveUpToSemester(1),
+        remover: () => actions.removeCurrent("ALP1")
+    };
+    for (const [nome, sair] of Object.entries(saidas)) {
+        preparar();
+        assert.deepEqual(Object.keys(planTasks()).sort(), ["t_ALP1", "t_COEX"]);
+        sair();
+        const S = getState();
+        assert.equal(S.hor.cells["0-0"].id, "", `${nome}: o horário é liberado`);
+        assert.equal(S.hor.cells["0-0"].sala, "B1", `${nome}: a sala anotada é mantida`);
+        assert.equal(S.hor.cells["0-1"], undefined);
+        assert.equal(S.trFilterSubj, "", `${nome}: Prazos deixa de filtrar por ela`);
+        assert.equal(S.tasks.length, 2, `${nome}: as atividades são mantidas`);
+        assert.equal(planTasks().t_ALP1, undefined, `${nome}: sem horas de estudo`);
+        if (nome !== "atalho") {
+            assert.equal(S.hor.cells["0-2"].id, "COEX", `${nome}: as outras matérias não mudam`);
+            assert.ok(planTasks().t_COEX);
+        }
+    }
+
+    // Estado salvo com matéria aprovada na grade é corrigido ao carregar
+    const salvo = sanitizeState({
+        passed: ["ALP1"],
+        hor: { cells: { "0-0": { id: "ALP1", sala: "B1" }, "0-1": { id: "ALP1" }, "0-2": { id: "COEX" } } }
+    }, "nova");
+    assert.deepEqual(salvo.hor.cells, { "0-0": { id: "", sala: "B1" }, "0-2": { id: "COEX", sala: "" } });
+});
+
+test("Frequência não fica negativa com mais faltas do que aulas dadas", () => {
+    const r = { id: "ALP1", nota: 8, pts: 0, prev: 76, cum: 3, falt: 6 };
+    assert.equal(risk(r).freq, 0);
+    assert.equal(script.getFinStatus(r).status, "fail");
+});
+
 test("Todas as prioridades manuais sobrevivem ao recarregar", () => {
     for (const prio of script.PRIO) {
         assert.equal(sanitizeState({ current: [{ id: "ALP1", prio }] }, "nova").current[0].prio, prio);
@@ -1084,6 +1131,9 @@ test("Ações de atividades (Prazos)", () => {
     assert.deepEqual([task().got, task().status, task().done], [2.5, "avaliada", true]);
     actions.setTaskGrade(task().id, "");
     assert.deepEqual([task().got, task().status], [null, "avaliando"]);
+
+    assert.equal(actions.setTaskStatus(task().id, "avaliada").status, "avaliando", "sem nota não fica 'avaliada'");
+    assert.equal(sanitizeState(getState(), "nova").tasks[0].status, task().status, "o status não muda ao recarregar");
 
     actions.setTaskPoints(task().id, 5);
     actions.setTaskEffort(task().id, 2);
