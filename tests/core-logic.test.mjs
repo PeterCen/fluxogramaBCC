@@ -1127,6 +1127,24 @@ test("Matéria nova começa igual por todos os caminhos, com 0 aulas dadas (#69)
     assert.equal(sanitizeState({ current: [{ id: "COEX" }] }, "nova").current[0].cum, inicial.prev);
 });
 
+test("Horários padrão da Inscrição usam aulas por semana, também em cursos com carga em horas", () => {
+    const blocos = id => getDefaultCourseSlots(id).length;
+    try {
+        switchCourse("pedagogia");
+        assert.deepEqual([blocos("HED1"), blocos("INFB")], [2, 1], "66,7 h = 4 aulas; 33,3 h = 2 aulas");
+        switchCourse("nova");
+        assert.deepEqual([blocos("ALP1"), blocos("COEX")], [2, 1]);
+    } finally {
+        switchCourse("nova");
+    }
+});
+
+test("Card de matéria em Prazos mostra a carga em horas, e não o número de aulas", () => {
+    resetState({ current: [{ id: "ALP1" }] });
+    actions.commit();
+    assert.match(getMockEl("trSubjectsCards").innerHTML, /ALP1 · 63,33h totais/);
+});
+
 test("Todas as prioridades manuais sobrevivem ao recarregar", () => {
     for (const prio of script.PRIO) {
         assert.equal(sanitizeState({ current: [{ id: "ALP1", prio }] }, "nova").current[0].prio, prio);

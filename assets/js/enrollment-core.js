@@ -21,6 +21,7 @@ import {
     desc,
     hasCourse
 } from "./state.js";
+import { entryFromRaw } from "./curriculum.js";
 import { passedSet, simulate } from "./planner.js";
 import { addCurrent } from "./actions.js";
 
@@ -104,6 +105,10 @@ export function formatSlotLabel(slotKey) {
     return `${dia} ${hora}`;
 }
 
+/** Blocos de aula por semana (2 aulas cada, de 1 a 3). Usa as aulas já convertidas, pois há cursos em horas. */
+const weeklyBlocks = (row, cur) =>
+    Math.max(1, Math.min(3, Math.round((entryFromRaw(cur, row).aulas || 2) / 2)));
+
 /**
  * Gera deterministicamente horários padrão sem conflitos internos para um semestre.
  */
@@ -113,8 +118,7 @@ export function getDefaultCourseSlots(courseId, cur = CUR) {
     if (!item) return ["0-0"];
 
     const sem = Number(item[2]) || 1;
-    const aulas = Number(item[3]) || 2;
-    const neededSlots = Math.max(1, Math.min(3, Math.round(aulas / 2)));
+    const neededSlots = weeklyBlocks(item, cur);
 
     const sameSem = raw.filter(r => Number(r[2]) === sem);
     const posInSem = sameSem.findIndex(r => r[0] === courseId);
@@ -122,8 +126,7 @@ export function getDefaultCourseSlots(courseId, cur = CUR) {
 
     let offset = 0;
     for (let i = 0; i < idx; i++) {
-        const a = Number(sameSem[i][3]) || 2;
-        offset += Math.max(1, Math.min(3, Math.round(a / 2)));
+        offset += weeklyBlocks(sameSem[i], cur);
     }
 
     const semBasePeriod = (sem > 4 ? 2 : 0);

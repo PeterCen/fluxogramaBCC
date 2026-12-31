@@ -212,7 +212,7 @@ export function renderTasksSubjects() {
             `<div class="tr-subj-header">` +
             `<div>` +
             `<h4 class="tr-subj-title">${esc(C[id].name)}</h4>` +
-            `<div class="tr-subj-code">${esc(id)} · ${esc(C[id].aulas * 19)}h totais</div>` +
+            `<div class="tr-subj-code">${esc(id)} · ${esc(fmt(C[id].h))}h totais</div>` +
             `</div>` +
             `<div class="tr-subj-grade-badge">` +
             `<span class="grade-val ${esc(gradeColorClass)}">${esc(fmt(nota))}</span>` +
