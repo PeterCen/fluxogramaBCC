@@ -114,6 +114,9 @@ export function renderCurrent() {
         const folgaNote = k.folga < 0
             ? "passou " + esc(-k.folga) + " do limite"
             : "folga: " + esc(k.folga) + " (limite " + esc(k.limit) + ")";
+        const freqNote = r.falt > r.cum
+            ? "confira as aulas cumpridas"
+            : `frequência ${fmt(k.freq)}%`;
 
         const fin = faseKey === "Finalizada" ? getFinStatus(r) : null;
         let riskCellHtml;
@@ -147,7 +150,7 @@ export function renderCurrent() {
             `<input class="sm" type="number" min="0" value="${esc(r.cum)}" data-k="cum"> / ` +
             `<input class="sm" type="number" min="0" value="${esc(r.prev)}" data-k="prev">` +
             `</div>` +
-            `<div class="note" style="color:${k.freq < 75 ? "#f87171" : "var(--mut)"}">frequência ${esc(fmt(k.freq))}%</div>` +
+            `<div class="note" style="color:${k.freq < 75 || r.falt > r.cum ? "#f87171" : "var(--mut)"}">${esc(freqNote)}</div>` +
             `</td>` +
             `<td>${riskCellHtml}</td>` +
             `<td>` +
@@ -200,6 +203,7 @@ export function initCurrentEvents() {
         if (falt !== "") data.falt = Math.max(0, parseInt(falt) || 0);
 
         addCurrent(data);
+        if (data.falt > 0) toast("Informe também as aulas cumpridas para calcular a frequência.");
         resetCursForm();
         commit();
     };

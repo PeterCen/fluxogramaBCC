@@ -25,7 +25,7 @@ seção [Achados](#achados) e não quebram a suíte.
 
 ## Risco de reprovar (`risk()`)
 
-Com `prev` = aulas previstas (aulas por semana × 19) e `cum` = aulas dadas:
+Com `prev` = aulas previstas (aulas por semana × 19) e `cum` = aulas dadas (matéria nova começa em 0 e o aluno atualiza):
 
 | Passo | Fórmula | Origem |
 |---|---|---|
