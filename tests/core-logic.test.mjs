@@ -1703,3 +1703,93 @@ test("A matriz de equivalência tem só as linhas do documento oficial, sem o TC
     const { totalAntiga, totalNova, antigaEquivalentes, novaEquivalentes } = EQUIVALENCE_DATA.metadata;
     assert.deepEqual([totalAntiga, totalNova, antigaEquivalentes, novaEquivalentes], [65, 63, 55, 55]);
 });
+
+test("TCC do PPC 2018 libera só quando tudo o que falta cabe em dois semestres (#82)", () => {
+    switchCourse("antiga");
+    try {
+        const estado = extra => setState({ ...defaultState("antiga"), startHalf: 1, maxLoad: 9, respectParity: true, ...extra });
+        const exceto = (...faltam) => new Set(ORDER.filter(id => !faltam.includes(id) && C[id].kind !== "tcc"));
+        estado();
+
+        assert.equal(tccOpen(new Set()), false);
+        assert.equal(tccOpen(exceto()), true, "falta só o TCC");
+        assert.equal(tccOpen(exceto("AP1C1", "AP2C2")), true, "ímpar e depois par, com pré-requisito");
+
+        // AP1C1 -> AP2C2 -> (3º semestre): a cadeia de três não cabe, embora sejam só 3 disciplinas
+        const neto = ORDER.find(id => C[id].kind === "ob" && C[id].pre.includes("AP2C2"));
+        assert.ok(neto);
+        assert.equal(tccOpen(exceto("AP1C1", "AP2C2", neto)), false, "cadeia de três semestres");
+        // CL1C2 (par) antes de CL2C3 (ímpar): começando no 1º semestre do ano, a oferta não permite
+        assert.deepEqual(C.CL2C3.pre, ["CL1C2"]);
+        assert.equal(tccOpen(exceto("CL1C2", "CL2C3")), false, "oferta par/ímpar");
+        assert.equal(tccOpen(exceto("CL1C2", "CL2C3"), { respectParity: false }), true, "sem par/ímpar cabe");
+        // 3 disciplinas do 1º semestre + TCC 1 num único semestre
+        const tres = exceto("ADMC1", "INGC1", "ICCC1");
+        assert.equal(tccOpen(tres, { maxLoad: 4 }), true, "limite de 4: cabem com o TCC 1");
+        assert.equal(tccOpen(tres, { maxLoad: 3 }), false, "limite de 3: não cabem");
+
+        // Curso do zero: 8 semestres, com o TCC nos dois últimos
+        estado({ passed: [] });
+        const plano = simulate(0, 0);
+        const termo = id => plano.terms.findIndex(x => x.taken.includes(id));
+        assert.deepEqual([plano.n, termo("TCC1"), termo("TCC2")], [8, 6, 7]);
+    } finally {
+        switchCourse("nova");
+    }
+});
+
+test("fitsInTwoTerms confere com a busca exaustiva em casos sorteados (#82)", () => {
+    switchCourse("antiga");
+    try {
+        setState({ ...defaultState("antiga"), startHalf: 1 });
+        let x = 7;
+        const rnd = n => { x = (x * 48271) % 2147483647; return x % n; };
+        const contagem = { true: 0, false: 0 };
+        for (let caso = 0; caso < 400; caso++) {
+            // Tira de 1 a 6 disciplinas próximas na grade, para que haja cadeias
+            const ini = rnd(ORDER.length - 12);
+            const faltam = new Set(Array.from({ length: 1 + rnd(6) }, () => ORDER[ini + rnd(12)]));
+            const P = new Set(ORDER.filter(id => !faltam.has(id) && C[id].kind !== "tcc"));
+            const opts = { par: 1 + rnd(2), maxLoad: 2 + rnd(4), respectParity: rnd(3) > 0 };
+            const pend = script.toPlan(P);
+            const oferta = (id, par) => !opts.respectParity || C[id].kind === "el" || (C[id].sem % 2 ? 1 : 2) === par;
+            let cabe = false;
+            for (let m = 0; m < 2 ** pend.length && !cabe; m++) {
+                const no2 = new Set(pend.filter((_, i) => m >> i & 1));
+                cabe = no2.size <= opts.maxLoad && pend.length - no2.size <= opts.maxLoad && pend.every(id =>
+                    oferta(id, no2.has(id) ? 3 - opts.par : opts.par) &&
+                    C[id].pre.every(p => P.has(p) || (no2.has(id) && pend.includes(p) && !no2.has(p))));
+            }
+            assert.equal(script.fitsInTwoTerms(P, opts), cabe, JSON.stringify({ pend, opts }));
+            contagem[cabe]++;
+        }
+        assert.ok(contagem.true > 40 && contagem.false > 40, JSON.stringify(contagem));
+    } finally {
+        switchCourse("nova");
+    }
+});
+
+test("Estágio de Pedagogia conta toda a carga cumprida do curso (#82)", () => {
+    switchCourse("pedagogia");
+    try {
+        // Só obrigatórias dos semestres 1 a 4, até perto dos 1120,1 h (35% de 3200,3 h)
+        const P = new Set();
+        let h = 0;
+        for (const id of OBR) {
+            if (h + C[id].h <= 1120) { P.add(id); h += C[id].h; }
+        }
+        assert.ok(h > 1050 && h < 1120.1, String(h));
+        const abre = extra => {
+            const passed = [...P, ...(extra.eletivas || [])];
+            setState({ ...defaultState("pedagogia"), startHalf: 1, maxLoad: 12, passed, acHoras: extra.atpa || 0 });
+            return simulate(0, 0).terms[0].taken.includes("ES5");
+        };
+        const falta = 1120.105 - h;
+        assert.equal(abre({}), false, "só as obrigatórias não chegam a 35%");
+        assert.equal(abre({ atpa: falta - 1 }), false);
+        assert.equal(abre({ atpa: falta + 1 }), true, "as ATPA contam");
+        perto(script.doneH(new Set([...P, "REIE", "DAPI", "PEFD"])), h + 66.6 + falta + 1, "até 2 eletivas contam", 0.01);
+    } finally {
+        switchCourse("nova");
+    }
+});

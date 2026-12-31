@@ -131,15 +131,15 @@ Para garantir qualidade, acessibilidade e impedir regressões ou vulnerabilidade
    - **Ações, catálogo e inscrição**: valida as ações de `actions.js`, que desenhar a tela não altera o estado, o seletor de cursos e os algoritmos de `enrollment-core.js`.
    - **Grafo e Caminho Crítico**: valida fecho transitivo de pré-requisitos (`anc`), dependentes (`desc`) e profundidade da cadeia (`depth`).
    - **Cálculo de Risco (`risk`, `effPrio`, `syncSubjectGrades`)**: valida limite de 25% de faltas, projeção de 60% do ritmo, desconto de 25% da IFA quando `nota + pts >= 4`, prioridade automática na faixa `15%–75%` e sincronização automática de notas a partir das atividades avaliadas.
-   - **Planejador Guloso (`simulate`, `electivesPlanned`, `tccOpen`)**: valida invariantes de pré-requisitos, oferta par/ímpar, limite `maxLoad`, seleção de eletivas, desbloqueio de `TCC1`/`TCC2` com 75% da carga e diferença entre `mode = 0` e `mode = 1`.
+   - **Planejador Guloso (`simulate`, `electivesPlanned`, `tccOpen`)**: valida invariantes de pré-requisitos, oferta par/ímpar, limite `maxLoad`, seleção de eletivas, liberação do TCC (75% das obrigatórias no PPC 2022; `fitsInTwoTerms` no PPC 2018, conferida com busca exaustiva) e dos estágios, e diferença entre `mode = 0` e `mode = 1`.
    - **Simulação Monte Carlo (`monte`, `seed`)**: valida determinismo do PRNG (1000 rodadas), caso base sem falha (`failRate = 0`), invariante `p90 >= med >= min` e monotonicidade com a taxa de falha.
    - **Planejador de Estudo e Atividades Complementares (`planTasks`, `acCalc`)**: valida importância, urgência, distribuição diária de horas (`cap`, `weekend`) e teto compartilhado de 40h do Grupo A (Anexo III).
 
 ## Premissas e simplificações
 
 - Eletivas: 2 disciplinas (126,6h); escolhidas com ★, o restante é sugerido automaticamente. Optativas (Libras, Sist. Microcontrolados) não contam.
-- TCC: duas etapas (TCC 1 em semestre ímpar, TCC 2 em semestre par, exige o TCC 1). No PPC 2022 e no de Pedagogia a liberação é por carga (75% e 35%); no PPC 2018, por poder concluir em dois semestres.
-- Atividades complementares (65h na grade nova, 80h na antiga): contam no progresso e na liberação do TCC.
+- TCC: duas etapas (TCC 1 em semestre ímpar, TCC 2 em semestre par, exige o TCC 1). No PPC 2022, começa com 75% da carga das obrigatórias; no PPC 2018, quando tudo o que falta cabe em dois semestres. Os estágios de Pedagogia exigem 35% da carga total.
+- Atividades complementares (65h na grade nova, 80h na antiga): contam no progresso, nos 35% que liberam os estágios de Pedagogia e, só na base "carga total", na liberação do TCC 1.
 - Trabalhos e Provas: pesos 55/45 da prioridade e o mínimo de 10 pontos por matéria são escolhas do app, não do PPC.
 - Eletivas são consideradas ofertadas todo semestre. Obrigatórias, TCC e estágios só são ofertados no semestre da sua paridade (ímpar no 1º semestre do ano, par no 2º), a menos que a oferta par/ímpar seja desligada.
 - Disciplinas sem pré-requisito no PPC ficam soltas no fluxo.
