@@ -22,7 +22,7 @@ import {
     hasCourse
 } from "./state.js";
 import { entryFromRaw } from "./curriculum.js";
-import { passedSet, MAX_TERMS, simulate } from "./planner.js";
+import { passedSet, MAX_TERMS, simulate, isReleased, gateH, gateNeed, doneH, estNeed } from "./planner.js";
 import { addCurrent } from "./actions.js";
 
 /**
@@ -217,6 +217,22 @@ export function calcGraduationImpact(courseId, passed = passedSet(), options = {
 }
 
 /**
+ * Explica por que a matéria não pode ser cursada agora: pré-requisitos pendentes ou regra de liberação do
+ * TCC e dos estágios, a mesma da previsão. Retorna "" quando pode.
+ */
+export function blockReason(id, passed = passedSet()) {
+    const missing = C[id].pre.filter(p => !passed.has(p));
+    if (missing.length) return `Pré-requisitos pendentes: ${missing.join(", ")}`;
+    if (isReleased(id, passed)) return "";
+    // Arredonda para baixo, para não mostrar o percentual exigido antes de ele ser atingido
+    const pct = (done, need, share) => `${Math.round(share * 100)}% (você tem ${Math.floor(done / need * share * 100)}%)`;
+    if (C[id].kind === "es") return `O estágio exige ${pct(doneH(passed), estNeed(), CUR.estMinPct)} da carga total do curso`;
+    if (CUR.tccRest) return "O TCC exige que tudo o que falta caiba nos dois próximos semestres";
+    const base = S.tccBase === "obr" ? "da carga das disciplinas obrigatórias" : "da carga total do curso";
+    return `O TCC 1 exige ${pct(gateH(passed), gateNeed(), CUR.tccPct || 0.75)} ${base}`;
+}
+
+/**
  * Calcula a pontuação e os critérios de decisão de inscrição para uma matéria.
  */
 export function calcCourseDecisionScore(courseId, passed = passedSet(), options = {}) {
@@ -238,7 +254,7 @@ export function calcCourseDecisionScore(courseId, passed = passedSet(), options 
 
     const isPassed = passed.has(courseId);
     const missingPre = c.pre.filter(p => !passed.has(p));
-    const isEligible = !isPassed && missingPre.length === 0;
+    const blocked = isPassed ? "" : blockReason(courseId, passed);
 
     if (isPassed) {
         return {
@@ -256,7 +272,7 @@ export function calcCourseDecisionScore(courseId, passed = passedSet(), options 
         };
     }
 
-    if (!isEligible) {
+    if (blocked) {
         return {
             id: courseId,
             c,
@@ -268,7 +284,7 @@ export function calcCourseDecisionScore(courseId, passed = passedSet(), options 
             depthVal: depth[courseId] || 1,
             descCount: desc(courseId).size,
             directUnlocks: [],
-            reasons: [`Pré-requisitos pendentes: ${missingPre.join(", ")}`]
+            reasons: [blocked]
         };
     }
 

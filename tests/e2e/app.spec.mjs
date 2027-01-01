@@ -99,6 +99,19 @@ test("a inscrição recomenda a matéria e aplica em Cursando agora e em Horári
     await expect(page.locator('#horBody select[data-c="0-0"]')).toHaveValue("ALP1");
 });
 
+test("a inscrição bloqueia o TCC ainda não liberado e mostra o motivo (#88)", async ({ page }) => {
+    await abrir(page);
+    await irParaAba(page, "t-enroll");
+    await page.locator('.enroll-slot-select[data-slot="0-0"]').first().selectOption("TCC1");
+    await page.locator('.enroll-slot-select[data-slot="0-1"]').first().selectOption("ALP1");
+    await page.locator("#btnRunAnalysis").click();
+
+    const linha = id => page.locator("#enrollResultsSection tr", { has: page.locator("b", { hasText: new RegExp(`^${id}$`) }) });
+    await expect(linha("TCC1")).toContainText("Bloqueada");
+    await expect(linha("TCC1")).toContainText("O TCC 1 exige 75%");
+    await expect(linha("ALP1")).toContainText("Recomendada");
+});
+
 test("salva o progresso em JSON, limpa e carrega de volta", async ({ page }, testInfo) => {
     await abrir(page);
     await card(page, "ALP1").click();

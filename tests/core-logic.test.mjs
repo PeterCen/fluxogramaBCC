@@ -364,6 +364,46 @@ test("Planejador guloso: diferença entre mode=0 (otimista) e mode=1 (reprova ri
     assert.ok(simMode1.terms[0].taken.includes("TCC2"));
 });
 
+test("A Inscrição só recomenda TCC e estágio já liberados, e explica o motivo (#88)", () => {
+    const decide = (id, outra) => {
+        const r = buildOptimalSchedule([id, outra], { [id]: ["0-0"], [outra]: ["0-1"] });
+        const item = calcCourseDecisionScore(id);
+        return { rec: r.recommended.map(x => x.id), elegivel: item.isEligible, motivo: item.reasons[0] };
+    };
+    const fechado = (d, outra, texto) => {
+        assert.deepEqual([d.rec, d.elegivel], [[outra], false]);
+        assert.ok(d.motivo.includes(texto), d.motivo);
+    };
+
+    // PPC 2022: 75% da carga das obrigatórias. Até o 4º semestre são 100 das 196 aulas (51%)
+    resetState();
+    fechado(decide("TCC1", "ALP1"), "ALP1", "75% (você tem 0%) da carga das disciplinas obrigatórias");
+    const ate = n => OBR.filter(i => C[i].sem <= n);
+    const aulas = ids => ids.reduce((s, i) => s + C[i].aulas, 0);
+    resetState({ passed: ate(4) });
+    fechado(decide("TCC1", "TPRO"), "TPRO", `você tem ${Math.floor(aulas(ate(4)) / 196 * 100)}%`);
+    resetState({ passed: ate(7) });
+    assert.ok(aulas(ate(7)) >= 147);
+    assert.deepEqual(decide("TCC1", "TPRO").rec.sort(), ["TCC1", "TPRO"]);
+    // A 2ª etapa só depende da 1ª
+    resetState({ passed: ["TCC1"] });
+    assert.equal(calcCourseDecisionScore("TCC2").isEligible, true);
+
+    try {
+        switchCourse("antiga");
+        setState({ ...defaultState("antiga"), startHalf: 1 });
+        fechado(decide("TCC1", "AP1C1"), "AP1C1", "dois próximos semestres");
+
+        switchCourse("pedagogia");
+        setState({ ...defaultState("pedagogia"), startHalf: 1 });
+        fechado(decide("ES5", "HED1"), "HED1", "35% (você tem 0%) da carga total");
+        setState({ ...defaultState("pedagogia"), startHalf: 1, passed: ate(4) });
+        assert.ok(decide("ES5", "PRA1").rec.includes("ES5"), "35% já cumpridos");
+    } finally {
+        switchCourse("nova");
+    }
+});
+
 test("A previsão é finita nas configurações mais extremas (#86)", () => {
     try {
         for (const curso of Object.keys(CURS)) {

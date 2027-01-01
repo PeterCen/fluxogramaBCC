@@ -130,6 +130,20 @@ export function fitsInTwoTerms(P, { par = half(0), maxLoad = S.maxLoad, respectP
  */
 export const tccOpen = (P, opts) => CUR.tccRest ? fitsInTwoTerms(P, opts) : gateH(P) >= gateNeed();
 
+/** Carga mínima exigida para liberar os estágios (0 se o curso não exigir). */
+export const estNeed = () => (CUR.estMinPct || 0) * CUR.totalH;
+
+/**
+ * Indica se a disciplina já foi liberada pelas regras do curso, além dos pré-requisitos: o início do TCC
+ * (ver `tccOpen`; a etapa seguinte só depende da anterior) e os estágios. As demais são sempre liberadas.
+ */
+export function isReleased(id, P, opts) {
+    const c = C[id];
+    if (c.kind === "es") return estNeed() <= 0 || doneH(P) >= estNeed();
+    const startsTcc = c.kind === "tcc" && !c.pre.some(p => C[p].kind === "tcc");
+    return !startsTcc || tccOpen(P, opts);
+}
+
 /**
  * Retorna o conjunto consolidado de disciplinas aprovadas, incluindo aquelas
  * marcadas como 'Finalizada' na aba 'Cursando agora' (e seus respectivos pré-requisitos).
@@ -194,23 +208,17 @@ export function simulate(fail, mode = 0, rm = riskMap(), opts = {}) {
 
     const pending = new Set(toPlan(passed));
     const terms = [];
-    const estMinH = (CUR.estMinPct || 0) * CUR.totalH;
     const chain = chainTerms(respectParity);
     const isElective = id => Number(C[id].kind === "el");
     let k = 0;
 
     while (pending.size && k < MAX_TERMS) {
         const par = half(k);
-        const estOpen = estMinH <= 0 || doneH(passed) >= estMinH;
         const candidates = [...pending].filter(id => {
             const c = C[id];
             if (k === 0 && id === opts.deferId) return false;
             if (!c.pre.every(p => passed.has(p))) return false;
-            if (c.kind === "es" && !estOpen) return false;
-            if (!isOffered(id, par, respectParity)) return false;
-            // A regra vale para começar o TCC; a etapa seguinte só depende da anterior
-            const startsTcc = c.kind === "tcc" && !c.pre.some(p => C[p].kind === "tcc");
-            return !startsTcc || tccOpen(passed, { par, maxLoad, respectParity });
+            return isOffered(id, par, respectParity) && isReleased(id, passed, { par, maxLoad, respectParity });
         }).sort((a, b) => chain[b] - chain[a] || isElective(a) - isElective(b) || C[b].h - C[a].h);
 
         const take = candidates.slice(0, maxLoad);
