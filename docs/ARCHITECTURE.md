@@ -100,7 +100,7 @@ Regras para mudanças:
 - `assets/js/planner.js` — planejador guloso de semestres por caminho crítico (`simulate()`), seleção de eletivas (`electivesPlanned()`), regras de TCC/estágio (`tccOpen()`) e simulação Monte Carlo (`monte()`, `seed()`).
 - `assets/js/calendar.js` — utilitários de datas, fórmulas de importância/urgência/prioridade (`importance()`, `urgency()`, `prioOf()`) e planejador diário de estudo no calendário (`planTasks()`).
 - `assets/js/equivalence.js` — matriz de equivalência bidirecional (`migratePassedDisciplines()`, `filterEquivalence()`, `calcEquivalenceStats()`, `renderEquivalence()`).
-- `assets/js/enrollment-core.js` — algoritmos e estado da inscrição, sem DOM: semanas de oferta, pré-requisitos, maximização de matérias (cardinalidade), desempates por semestre básico, trocas multi-matérias (1 vs N) e aplicação em Cursando e Horários.
+- `assets/js/enrollment-core.js` — algoritmos e estado da inscrição, sem DOM: semanas de oferta, pré-requisitos e liberação do TCC e dos estágios (`blockReason()`, com as regras de `planner.js`), maximização de matérias (cardinalidade), desempates por semestre básico, trocas multi-matérias (1 vs N) e aplicação em Cursando e Horários.
 - `assets/js/enrollment-ui.js` — renderização e eventos da aba Inscrição.
 - `assets/js/ui.js` — ponto de entrada da interface: reexporta a API pública e orquestra `update()` e `initEvents()`.
 - `assets/js/ui/` — um módulo por área: `tabs.js`, `flow.js` e `flow-panels.js` (fluxograma), `current.js`, `tasks.js` e `task-views.js` (prazos), `schedule.js`, `ac.js`, `settings.js`, `io.js` (salvar e carregar JSON) e `common.js`.

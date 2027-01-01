@@ -132,6 +132,7 @@ const {
     calcCourseDecisionScore,
     analyzeConflicts,
     buildOptimalSchedule,
+    findMaxCoursesSchedule,
     populateDefaultOfferings,
     getOfferedSemesters,
     getAllEnrollmentSemesters,
@@ -362,6 +363,81 @@ test("Planejador guloso: diferença entre mode=0 (otimista) e mode=1 (reprova ri
     const simMode1 = simulate(0, 1);
     assert.ok(simMode1.terms[0].taken.includes("APRM"), "No mode 1, matéria em curso com risco >= 50% deve voltar ao plano");
     assert.ok(simMode1.terms[0].taken.includes("TCC2"));
+});
+
+test("A busca da melhor grade é exata e rápida (#89)", () => {
+    let x = 9;
+    const rnd = n => { x = (x * 48271) % 2147483647; return x % n; };
+    // Comparação com todas as combinações possíveis, em casos sorteados
+    for (let caso = 0; caso < 300; caso++) {
+        const ids = Array.from({ length: 3 + rnd(8) }, (_, i) => `X${i}`);
+        const limite = 2 + rnd(5);
+        const slots = {};
+        const pontos = {};
+        ids.forEach(id => {
+            slots[id] = [...new Set(Array.from({ length: 1 + rnd(3) }, () => `s${rnd(10)}`))];
+            pontos[id] = rnd(300);
+        });
+        const avalia = grade => {
+            const usados = grade.flatMap(id => slots[id]);
+            return new Set(usados).size < usados.length ? [0, 0] : [grade.length, grade.reduce((s, id) => s + pontos[id], 0)];
+        };
+        let melhor = [0, 0];
+        for (let m = 0; m < 2 ** ids.length; m++) {
+            const grade = ids.filter((_, i) => m >> i & 1);
+            if (grade.length > limite) continue;
+            const [n, p] = avalia(grade);
+            if (n > melhor[0] || (n === melhor[0] && p > melhor[1])) melhor = [n, p];
+        }
+        assert.deepEqual(avalia(findMaxCoursesSchedule(ids, slots, limite, pontos)), melhor, `caso ${caso}`);
+    }
+
+    // 54 matérias de 2 horários em 3 turmas: levava segundos. O limite é folgado, para máquinas ocupadas
+    const ids = Array.from({ length: 54 }, (_, i) => `M${i}`);
+    const slots = Object.fromEntries(ids.map((id, i) => [id, [(2 * i) % 25, (2 * i + 1) % 25].map(k => `${k % 5}-${Math.floor(k / 5)}`)]));
+    const inicio = performance.now();
+    assert.equal(findMaxCoursesSchedule(ids, slots, 12, Object.fromEntries(ids.map((id, i) => [id, 100 + (i * 37) % 200]))).length, 12);
+    assert.ok(performance.now() - inicio < 1000, `levou ${Math.round(performance.now() - inicio)} ms`);
+});
+
+test("A Inscrição só recomenda TCC e estágio já liberados, e explica o motivo (#88)", () => {
+    const decide = (id, outra) => {
+        const r = buildOptimalSchedule([id, outra], { [id]: ["0-0"], [outra]: ["0-1"] });
+        const item = calcCourseDecisionScore(id);
+        return { rec: r.recommended.map(x => x.id), elegivel: item.isEligible, motivo: item.reasons[0] };
+    };
+    const fechado = (d, outra, texto) => {
+        assert.deepEqual([d.rec, d.elegivel], [[outra], false]);
+        assert.ok(d.motivo.includes(texto), d.motivo);
+    };
+
+    // PPC 2022: 75% da carga das obrigatórias. Até o 4º semestre são 100 das 196 aulas (51%)
+    resetState();
+    fechado(decide("TCC1", "ALP1"), "ALP1", "75% (você tem 0%) da carga das disciplinas obrigatórias");
+    const ate = n => OBR.filter(i => C[i].sem <= n);
+    const aulas = ids => ids.reduce((s, i) => s + C[i].aulas, 0);
+    resetState({ passed: ate(4) });
+    fechado(decide("TCC1", "TPRO"), "TPRO", `você tem ${Math.floor(aulas(ate(4)) / 196 * 100)}%`);
+    resetState({ passed: ate(7) });
+    assert.ok(aulas(ate(7)) >= 147);
+    assert.deepEqual(decide("TCC1", "TPRO").rec.sort(), ["TCC1", "TPRO"]);
+    // A 2ª etapa só depende da 1ª
+    resetState({ passed: ["TCC1"] });
+    assert.equal(calcCourseDecisionScore("TCC2").isEligible, true);
+
+    try {
+        switchCourse("antiga");
+        setState({ ...defaultState("antiga"), startHalf: 1 });
+        fechado(decide("TCC1", "AP1C1"), "AP1C1", "dois próximos semestres");
+
+        switchCourse("pedagogia");
+        setState({ ...defaultState("pedagogia"), startHalf: 1 });
+        fechado(decide("ES5", "HED1"), "HED1", "35% (você tem 0%) da carga total");
+        setState({ ...defaultState("pedagogia"), startHalf: 1, passed: ate(4) });
+        assert.ok(decide("ES5", "PRA1").rec.includes("ES5"), "35% já cumpridos");
+    } finally {
+        switchCourse("nova");
+    }
 });
 
 test("A previsão é finita nas configurações mais extremas (#86)", () => {

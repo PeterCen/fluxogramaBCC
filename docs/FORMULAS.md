@@ -133,7 +133,8 @@ nos testes (importância 64 e 96, urgência 42,857 e 75, prioridade 54,486).
 
 A pontuação de cada matéria é a soma de critérios do **App**: atraso na formatura × 160, profundidade × 20,
 destrava direta × 35, dependentes × 8, obrigatória +40, TCC/estágio +60, eletiva +15 e (10 − semestre) × 3. O
-impacto na formatura usa o mesmo planejador da previsão. A grade ótima maximiza a **quantidade** de matérias
+impacto na formatura usa o mesmo planejador da previsão. Só entram matérias com os pré-requisitos cumpridos e, no caso
+do TCC e dos estágios, já liberadas pelas regras da previsão (`isReleased`). A grade ótima maximiza a **quantidade** de matérias
 sem choque de horário e desempata pela pontuação. Os pesos são arbitrários, e só a ordem de importância entre
 eles faz diferença.
 

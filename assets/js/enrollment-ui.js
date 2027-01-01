@@ -25,6 +25,7 @@ import {
     deleteEnrollWeek,
     formatSlotLabel,
     calcCourseDecisionScore,
+    blockReason,
     buildOptimalSchedule,
     applyEnrollment,
     applyEnrollmentToSchedule,
@@ -183,8 +184,8 @@ export function renderEnrollmentResults() {
             const c = C[cid];
             if (!c) return "";
             const isPassed = passed.has(cid);
-            const missingPre = c.pre.filter(p => !passed.has(p));
-            const isEligible = !isPassed && missingPre.length === 0;
+            const blocked = isPassed ? "" : blockReason(cid, passed);
+            const isEligible = !isPassed && !blocked;
 
             const isRec = recMap.has(cid);
             const isDef = defMap.has(cid);
@@ -224,7 +225,7 @@ export function renderEnrollmentResults() {
             if (isPassed) {
                 analysisHtml = `<span class="note">Disciplina concluída com aprovação no histórico escolar (dispensada).</span>`;
             } else if (!isEligible) {
-                analysisHtml = `<span style="color:var(--warn)">Requisitos pendentes: <b>${esc(missingPre.join(", "))}</b></span>`;
+                analysisHtml = `<span style="color:var(--warn)">${esc(blocked)}</span>`;
             } else {
                 const scoreObj = recMap.get(cid) || defMap.get(cid) || calcCourseDecisionScore(cid, passed);
                 const delayTag = scoreObj.deltaTerms > 0

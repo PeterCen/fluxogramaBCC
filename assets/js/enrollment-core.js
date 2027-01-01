@@ -22,7 +22,7 @@ import {
     hasCourse
 } from "./state.js";
 import { entryFromRaw } from "./curriculum.js";
-import { passedSet, MAX_TERMS, simulate } from "./planner.js";
+import { passedSet, MAX_TERMS, simulate, isReleased, gateH, gateNeed, doneH, estNeed } from "./planner.js";
 import { addCurrent } from "./actions.js";
 
 /**
@@ -217,6 +217,22 @@ export function calcGraduationImpact(courseId, passed = passedSet(), options = {
 }
 
 /**
+ * Explica por que a matéria não pode ser cursada agora: pré-requisitos pendentes ou regra de liberação do
+ * TCC e dos estágios, a mesma da previsão. Retorna "" quando pode.
+ */
+export function blockReason(id, passed = passedSet()) {
+    const missing = C[id].pre.filter(p => !passed.has(p));
+    if (missing.length) return `Pré-requisitos pendentes: ${missing.join(", ")}`;
+    if (isReleased(id, passed)) return "";
+    // Arredonda para baixo, para não mostrar o percentual exigido antes de ele ser atingido
+    const pct = (done, need, share) => `${Math.round(share * 100)}% (você tem ${Math.floor(done / need * share * 100)}%)`;
+    if (C[id].kind === "es") return `O estágio exige ${pct(doneH(passed), estNeed(), CUR.estMinPct)} da carga total do curso`;
+    if (CUR.tccRest) return "O TCC exige que tudo o que falta caiba nos dois próximos semestres";
+    const base = S.tccBase === "obr" ? "da carga das disciplinas obrigatórias" : "da carga total do curso";
+    return `O TCC 1 exige ${pct(gateH(passed), gateNeed(), CUR.tccPct || 0.75)} ${base}`;
+}
+
+/**
  * Calcula a pontuação e os critérios de decisão de inscrição para uma matéria.
  */
 export function calcCourseDecisionScore(courseId, passed = passedSet(), options = {}) {
@@ -238,7 +254,7 @@ export function calcCourseDecisionScore(courseId, passed = passedSet(), options 
 
     const isPassed = passed.has(courseId);
     const missingPre = c.pre.filter(p => !passed.has(p));
-    const isEligible = !isPassed && missingPre.length === 0;
+    const blocked = isPassed ? "" : blockReason(courseId, passed);
 
     if (isPassed) {
         return {
@@ -256,7 +272,7 @@ export function calcCourseDecisionScore(courseId, passed = passedSet(), options 
         };
     }
 
-    if (!isEligible) {
+    if (blocked) {
         return {
             id: courseId,
             c,
@@ -268,7 +284,7 @@ export function calcCourseDecisionScore(courseId, passed = passedSet(), options 
             depthVal: depth[courseId] || 1,
             descCount: desc(courseId).size,
             directUnlocks: [],
-            reasons: [`Pré-requisitos pendentes: ${missingPre.join(", ")}`]
+            reasons: [blocked]
         };
     }
 
@@ -346,6 +362,7 @@ export function calcCourseDecisionScore(courseId, passed = passedSet(), options 
  * Algoritmo exato de busca e otimização para encontrar a combinação de matérias sem choques:
  * 1. Prioriza ESTRITAMENTE a MAIOR QUANTIDADE de matérias possíveis (|M|).
  * 2. Em caso de empate na quantidade, desempata pela maior soma de pontuação acadêmica.
+ * A busca descarta os ramos que não podem superar a melhor grade já encontrada, sem perder a exatidão.
  */
 export function findMaxCoursesSchedule(eligibleCids, slotsByCourse, maxLoad, scoreMap) {
     const sorted = [...eligibleCids].sort((a, b) =>
@@ -353,42 +370,38 @@ export function findMaxCoursesSchedule(eligibleCids, slotsByCourse, maxLoad, sco
         ((C[a] && C[a].sem) || 99) - ((C[b] && C[b].sem) || 99) ||
         a.localeCompare(b)
     );
+    const score = id => scoreMap[id] || 0;
+    const slots = Object.fromEntries(sorted.map(id => [id, new Set(slotsByCourse[id] || [])]));
+    const compatible = (a, b) => ![...slots[a]].some(s => slots[b].has(s));
+    const fits = Object.fromEntries(sorted.map(a => [a, new Set(sorted.filter(b => a !== b && compatible(a, b)))]));
     let bestSubset = [];
-    let bestCount = 0;
     let bestScore = -1;
 
-    function search(index, currentSubset, occupiedSlots, currentScore) {
-        const remaining = sorted.length - index;
-        if (currentSubset.length + remaining < bestCount) return;
-
-        if (currentSubset.length >= maxLoad || index === sorted.length) {
-            if (
-                currentSubset.length > bestCount ||
-                (currentSubset.length === bestCount && currentScore > bestScore)
-            ) {
-                bestCount = currentSubset.length;
-                bestScore = currentScore;
-                bestSubset = [...currentSubset];
+    // `options` tem só as que ainda cabem no horário, em ordem de pontuação
+    function search(options, subset, total) {
+        const room = Math.min(maxLoad - subset.length, options.length);
+        if (room <= 0) {
+            if (subset.length > bestSubset.length || (subset.length === bestSubset.length && total > bestScore)) {
+                bestScore = total;
+                bestSubset = subset;
             }
             return;
         }
 
-        const cand = sorted[index];
-        const cSlots = slotsByCourse[cand] || [];
-        const hasConflict = cSlots.some(s => occupiedSlots.has(s));
-
-        if (!hasConflict && currentSubset.length < maxLoad) {
-            cSlots.forEach(s => occupiedSlots.add(s));
-            currentSubset.push(cand);
-            search(index + 1, currentSubset, occupiedSlots, currentScore + (scoreMap[cand] || 0));
-            currentSubset.pop();
-            cSlots.forEach(s => occupiedSlots.delete(s));
+        // Abandona o ramo que, mesmo sem nenhum choque daqui em diante, não supera a melhor grade encontrada
+        const count = subset.length + room;
+        if (count < bestSubset.length) return;
+        if (count === bestSubset.length) {
+            const limit = options.slice(0, room).reduce((sum, id) => sum + score(id), total);
+            if (limit <= bestScore) return;
         }
 
-        search(index + 1, currentSubset, occupiedSlots, currentScore);
+        const [id, ...rest] = options;
+        search(rest.filter(x => fits[id].has(x)), [...subset, id], total + score(id));
+        search(rest, subset, total);
     }
 
-    search(0, [], new Set(), 0);
+    search(sorted, [], 0);
     return bestSubset;
 }
 
