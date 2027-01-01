@@ -362,6 +362,7 @@ export function calcCourseDecisionScore(courseId, passed = passedSet(), options 
  * Algoritmo exato de busca e otimização para encontrar a combinação de matérias sem choques:
  * 1. Prioriza ESTRITAMENTE a MAIOR QUANTIDADE de matérias possíveis (|M|).
  * 2. Em caso de empate na quantidade, desempata pela maior soma de pontuação acadêmica.
+ * A busca descarta os ramos que não podem superar a melhor grade já encontrada, sem perder a exatidão.
  */
 export function findMaxCoursesSchedule(eligibleCids, slotsByCourse, maxLoad, scoreMap) {
     const sorted = [...eligibleCids].sort((a, b) =>
@@ -369,42 +370,38 @@ export function findMaxCoursesSchedule(eligibleCids, slotsByCourse, maxLoad, sco
         ((C[a] && C[a].sem) || 99) - ((C[b] && C[b].sem) || 99) ||
         a.localeCompare(b)
     );
+    const score = id => scoreMap[id] || 0;
+    const slots = Object.fromEntries(sorted.map(id => [id, new Set(slotsByCourse[id] || [])]));
+    const compatible = (a, b) => ![...slots[a]].some(s => slots[b].has(s));
+    const fits = Object.fromEntries(sorted.map(a => [a, new Set(sorted.filter(b => a !== b && compatible(a, b)))]));
     let bestSubset = [];
-    let bestCount = 0;
     let bestScore = -1;
 
-    function search(index, currentSubset, occupiedSlots, currentScore) {
-        const remaining = sorted.length - index;
-        if (currentSubset.length + remaining < bestCount) return;
-
-        if (currentSubset.length >= maxLoad || index === sorted.length) {
-            if (
-                currentSubset.length > bestCount ||
-                (currentSubset.length === bestCount && currentScore > bestScore)
-            ) {
-                bestCount = currentSubset.length;
-                bestScore = currentScore;
-                bestSubset = [...currentSubset];
+    // `options` tem só as que ainda cabem no horário, em ordem de pontuação
+    function search(options, subset, total) {
+        const room = Math.min(maxLoad - subset.length, options.length);
+        if (room <= 0) {
+            if (subset.length > bestSubset.length || (subset.length === bestSubset.length && total > bestScore)) {
+                bestScore = total;
+                bestSubset = subset;
             }
             return;
         }
 
-        const cand = sorted[index];
-        const cSlots = slotsByCourse[cand] || [];
-        const hasConflict = cSlots.some(s => occupiedSlots.has(s));
-
-        if (!hasConflict && currentSubset.length < maxLoad) {
-            cSlots.forEach(s => occupiedSlots.add(s));
-            currentSubset.push(cand);
-            search(index + 1, currentSubset, occupiedSlots, currentScore + (scoreMap[cand] || 0));
-            currentSubset.pop();
-            cSlots.forEach(s => occupiedSlots.delete(s));
+        // Abandona o ramo que, mesmo sem nenhum choque daqui em diante, não supera a melhor grade encontrada
+        const count = subset.length + room;
+        if (count < bestSubset.length) return;
+        if (count === bestSubset.length) {
+            const limit = options.slice(0, room).reduce((sum, id) => sum + score(id), total);
+            if (limit <= bestScore) return;
         }
 
-        search(index + 1, currentSubset, occupiedSlots, currentScore);
+        const [id, ...rest] = options;
+        search(rest.filter(x => fits[id].has(x)), [...subset, id], total + score(id));
+        search(rest, subset, total);
     }
 
-    search(0, [], new Set(), 0);
+    search(sorted, [], 0);
     return bestSubset;
 }
 
