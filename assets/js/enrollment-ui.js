@@ -28,7 +28,6 @@ import {
     blockReason,
     buildOptimalSchedule,
     applyEnrollment,
-    applyEnrollmentToSchedule,
     setEnrollSlot,
     clearEnrollOffers
 } from "./enrollment-core.js";
@@ -48,7 +47,7 @@ export function renderEnrollmentResults() {
     }
 
     resSec.style.display = "block";
-    const decision = buildOptimalSchedule(null, ENROLL_STATE.slots, S.maxLoad || 9);
+    const decision = buildOptimalSchedule(null, {}, S.maxLoad || 9);
     const recMap = new Map(decision.recommended.map(r => [r.id, r]));
     const defMap = new Map(decision.deferred.map(d => [d.id, d]));
     const passed = passedSet();
@@ -404,16 +403,6 @@ function handleApply(decision) {
     toast(`✓ Aplicado com sucesso: ${decision.recommended.length} matéria(s) em curso e ${result.slots} horário(s) organizados!`);
 }
 
-function handleApplySchedule(weeklyGrid) {
-    const count = applyEnrollmentToSchedule(weeklyGrid);
-    if (!count) {
-        toast("Nenhuma grade gerada para aplicar aos Horários.");
-        return;
-    }
-    commit();
-    toast(`✓ ${count} horário(s) organizados na aba Horários!`);
-}
-
 /**
  * Inicializa os botões, listeners e eventos da aba "🎯 Inscrição".
  */
@@ -503,22 +492,12 @@ export function initEnrollmentUI() {
         };
     }
 
-    const btnApply = $("btnApplyEnroll") || $("btnApplyEnrollCurrent");
+    const btnApply = $("btnApplyEnroll");
     if (btnApply) {
         btnApply.onclick = () => {
-            const decision = buildOptimalSchedule(null, ENROLL_STATE.slots, S.maxLoad || 9);
+            const decision = buildOptimalSchedule(null, {}, S.maxLoad || 9);
             confirma(btnApply, "Confirmar e aplicar?", () => {
                 handleApply(decision);
-            });
-        };
-    }
-
-    const btnSched = $("btnApplyEnrollSchedule");
-    if (btnSched) {
-        btnSched.onclick = () => {
-            const decision = buildOptimalSchedule(null, ENROLL_STATE.slots, S.maxLoad || 9);
-            confirma(btnSched, "Preencher grade semanal?", () => {
-                handleApplySchedule(decision.weeklyGrid);
             });
         };
     }

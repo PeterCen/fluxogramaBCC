@@ -29,34 +29,11 @@ import { addCurrent } from "./actions.js";
  * Estado reativo da interface de tomada de decisão de inscrição.
  */
 export const ENROLL_STATE = {
-    activeSem: 1,
     search: "",
     filterStatus: "all",
-    parity: "odd",
-    offered: new Set(),
-    slots: {},
     lastCurKey: null,
-    lastStartHalf: null,
     analysisRun: false
 };
-
-export const ELECTIVES_SEM = 9;
-
-/**
- * Retorna a lista dos semestres regulares ofertados com base no semestre letivo (1 = ímpar, 2 = par).
- * includeElectives: se true, anexa também a semana 9 dedicada a disciplinas eletivas/optativas.
- */
-export function getOfferedSemesters(startHalf = S.startHalf, includeElectives = false) {
-    const regular = +startHalf === 2 ? [2, 4, 6, 8] : [1, 3, 5, 7];
-    return includeElectives ? [...regular, ELECTIVES_SEM] : regular;
-}
-
-/**
- * Retorna todos os semestres/turmas de inscrição a serem renderizados (4 regulares + 1 eletivas).
- */
-export function getAllEnrollmentSemesters(startHalf = S.startHalf) {
-    return getOfferedSemesters(startHalf, true);
-}
 
 /**
  * Retorna a lista de semanas ativas cadastradas pelo usuário.
@@ -142,24 +119,6 @@ export function getDefaultCourseSlots(courseId, cur = CUR) {
 }
 
 /**
- * Preenche deterministicamente as grades de horários das 4 semanas de oferta.
- */
-export function populateDefaultSemesterOffers(semesters = getOfferedSemesters(), cur = CUR) {
-    if (!S.enrollOffers) S.enrollOffers = {};
-    semesters.forEach(sem => {
-        S.enrollOffers[sem] = {};
-        const sameSem = (cur.raw || []).filter(r => Number(r[2]) === sem);
-        sameSem.forEach(r => {
-            const cid = r[0];
-            const sls = getDefaultCourseSlots(cid, cur);
-            sls.forEach(s => {
-                S.enrollOffers[sem][s] = cid;
-            });
-        });
-    });
-}
-
-/**
  * Retorna o mapa de matérias e seus respectivos slots cadastrados nas semanas de oferta.
  */
 export function getAllOfferedCoursesFromOffers(offers = S.enrollOffers, targetSemesters = null) {
@@ -189,9 +148,6 @@ export function getAllOfferedCoursesFromOffers(offers = S.enrollOffers, targetSe
  * Retorna os slots de horário configurados para uma matéria.
  */
 export function getCourseSlots(courseId) {
-    if (ENROLL_STATE.slots[courseId] && ENROLL_STATE.slots[courseId].length > 0) {
-        return ENROLL_STATE.slots[courseId];
-    }
     const fromOffers = getAllOfferedCoursesFromOffers();
     if (fromOffers[courseId] && fromOffers[courseId].length > 0) {
         return fromOffers[courseId];
@@ -604,69 +560,6 @@ export function buildOptimalSchedule(candidateCourses = null, slotsMap = {}, max
             totalOfferedCount: courseIds.length
         }
     };
-}
-
-/**
- * Inicializa e sincroniza as ofertas do curso atual de acordo com a paridade selecionada.
- * Mantido para paridade com suítes de testes automatizados e seleções rápidas.
- */
-export function populateDefaultOfferings(parity = ENROLL_STATE.parity) {
-    ENROLL_STATE.parity = parity;
-    ENROLL_STATE.offered.clear();
-    const passed = passedSet();
-
-    if (parity === "odd") {
-        S.startHalf = 1;
-    } else if (parity === "even") {
-        S.startHalf = 2;
-    }
-
-    const sems = parity === "odd" ? [1, 3, 5, 7] : parity === "even" ? [2, 4, 6, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
-    populateDefaultSemesterOffers(sems);
-
-    ORDER.forEach(id => {
-        const c = C[id];
-        if (passed.has(id)) return;
-
-        if (parity === "all") {
-            ENROLL_STATE.offered.add(id);
-        } else if (parity === "odd") {
-            if (c.kind === "ob" && c.sem % 2 !== 0) {
-                ENROLL_STATE.offered.add(id);
-            } else if (c.kind === "el" || c.kind === "op" || c.kind === "tcc" || c.kind === "es") {
-                ENROLL_STATE.offered.add(id);
-            }
-        } else if (parity === "even") {
-            if (c.kind === "ob" && c.sem % 2 === 0) {
-                ENROLL_STATE.offered.add(id);
-            } else if (c.kind === "el" || c.kind === "op" || c.kind === "tcc" || c.kind === "es") {
-                ENROLL_STATE.offered.add(id);
-            }
-        }
-    });
-}
-
-/**
- * Sincroniza os horários das matérias a partir da grade cadastrada em S.hor.cells.
- */
-export function syncSlotsFromHor() {
-    const H = S.hor.cells || {};
-    const map = {};
-
-    for (const [slotKey, cell] of Object.entries(H)) {
-        if (cell && cell.id && hasCourse(cell.id)) {
-            if (!map[cell.id]) map[cell.id] = [];
-            map[cell.id].push(slotKey);
-        }
-    }
-
-    let count = 0;
-    for (const [cid, slots] of Object.entries(map)) {
-        ENROLL_STATE.slots[cid] = [...new Set(slots)];
-        count++;
-    }
-
-    return count;
 }
 
 /**
