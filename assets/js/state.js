@@ -25,7 +25,6 @@ try {
     S = defaultState();
 }
 
-export const getState = () => S;
 export const setState = next => {
     S = sanitizeState(next, KEY);
     return S;
@@ -62,7 +61,6 @@ export function switchCourse(newKey, stateToApply = null) {
 }
 
 let fileHandle = null;
-export const getFileHandle = () => fileHandle;
 export const setFileHandle = fh => { fileHandle = fh; };
 
 let writing = false;

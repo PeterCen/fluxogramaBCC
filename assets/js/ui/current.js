@@ -12,7 +12,6 @@ export function resetCursForm() {
     const wrap = $("curFormWrap");
     if (wrap) wrap.style.display = "none";
     if ($("curNota")) $("curNota").value = "";
-    if ($("curPts")) $("curPts").value = "";
     if ($("curFalt")) $("curFalt").value = "";
     if ($("curAdd")) $("curAdd").textContent = "Salvar";
 }

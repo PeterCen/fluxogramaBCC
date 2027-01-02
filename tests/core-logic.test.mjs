@@ -101,7 +101,6 @@ const {
     validateStateSchema,
     switchCourse,
     setState,
-    getState,
     fixCur,
     syncSubjectGrades,
     half,
@@ -133,19 +132,17 @@ const {
     analyzeConflicts,
     buildOptimalSchedule,
     findMaxCoursesSchedule,
-    populateDefaultOfferings,
-    getOfferedSemesters,
-    getAllEnrollmentSemesters,
     getEnrollWeeks,
     addEnrollWeek,
     deleteEnrollWeek,
-    ELECTIVES_SEM,
-    populateDefaultSemesterOffers,
     applyEnrollment,
     ENROLL_STATE
 } = await import("../assets/js/enrollment-core.js");
 
 const actions = await import("../assets/js/actions.js");
+
+/** Estado atual do app. `S` é substituído por setState e switchCourse, por isso é lido a cada chamada. */
+const getState = () => script.S;
 
 function resetState(overrides = {}) {
     return setState({
@@ -890,29 +887,6 @@ test("Estatísticas e KPIs de aproveitamento (calcEquivalenceStats)", () => {
 // TESTES DO MÓDULO DE TOMADA DE DECISÃO E INSCRIÇÃO (enrollment-core.js)
 // ============================================================================
 
-test("Identificação e filtragem de ofertas por paridade semestral (populateDefaultOfferings)", () => {
-    resetState({ passed: ["ALP1", "EDG1"] });
-
-    // 1. Semestre Ímpar: deve conter matérias ímpares pendentes e inibir as aprovadas
-    populateDefaultOfferings("odd");
-    assert.ok(ENROLL_STATE.offered.has("BDD1"), "BDD1 (3º sem, ímpar) deve estar ofertada");
-    assert.ok(ENROLL_STATE.offered.has("FMAT"), "FMAT (1º sem, ímpar) pendente deve estar ofertada");
-    assert.equal(ENROLL_STATE.offered.has("ALP1"), false, "ALP1 já concluída DEVE ser inibida");
-    assert.equal(ENROLL_STATE.offered.has("EDG1"), false, "EDG1 já concluída DEVE ser inibida");
-    assert.equal(ENROLL_STATE.offered.has("ALP2"), false, "ALP2 (2º sem, par) não deve estar na oferta ímpar");
-
-    // 2. Semestre Par: deve conter matérias pares pendentes
-    populateDefaultOfferings("even");
-    assert.ok(ENROLL_STATE.offered.has("ALP2"), "ALP2 (2º sem, par) deve estar ofertada no par");
-    assert.equal(ENROLL_STATE.offered.has("BDD1"), false, "BDD1 (3º sem, ímpar) não deve estar no par");
-
-    // 3. Todos os Semestres: contém ambas, mas inibe as aprovadas
-    populateDefaultOfferings("all");
-    assert.ok(ENROLL_STATE.offered.has("ALP2"));
-    assert.ok(ENROLL_STATE.offered.has("BDD1"));
-    assert.equal(ENROLL_STATE.offered.has("ALP1"), false, "Matéria aprovada segue inibida em 'all'");
-});
-
 test("Avaliação de scores de decisão, impacto na formatura e pré-requisitos (calcCourseDecisionScore)", () => {
     // Cenário: aluno novo (sem aprovações)
     const passedEmpty = new Set();
@@ -989,22 +963,17 @@ test("Construção de grade semanal ótima sem choques e dentro do limite maxLoa
 });
 
 test("Estrutura das 4 semanas de oferta, inibição de cursadas e maximização de matérias", () => {
-    // 1. Semestre configurado como Ímpar (startHalf = 1) -> 1º, 3º, 5º e 7º semestres
+    // 1. Semestre ímpar, com três matérias já concluídas
     resetState({ startHalf: 1, passed: ["ALP1", "COEX", "EDG1"] });
-    const semsOdd = getOfferedSemesters(1);
-    assert.deepEqual(semsOdd, [1, 3, 5, 7]);
 
-    // Semestre configurado como Par (startHalf = 2) -> 2º, 4º, 6º e 8º semestres
-    const semsEven = getOfferedSemesters(2);
-    assert.deepEqual(semsEven, [2, 4, 6, 8]);
-
-    // Semanas completas de inscrição (inclui semana dedicada a Eletivas/Optativas - semestre 9)
-    assert.deepEqual(getAllEnrollmentSemesters(1), [1, 3, 5, 7, ELECTIVES_SEM]);
-    assert.deepEqual(getAllEnrollmentSemesters(2), [2, 4, 6, 8, ELECTIVES_SEM]);
-
-    // 2. Preenchimento e cadastro nas 4 semanas de oferta (sem inibição prévia durante a montagem das turmas)
-    populateDefaultSemesterOffers(semsOdd);
+    // 2. Cadastro do 1º, 3º, 5º e 7º semestres nas ofertas (sem inibição prévia durante a montagem das turmas)
     const state = getState();
+    for (const sem of [1, 3, 5, 7]) {
+        state.enrollOffers[sem] = {};
+        for (const [id] of script.CUR.raw.filter(r => Number(r[2]) === sem)) {
+            for (const slot of getDefaultCourseSlots(id)) state.enrollOffers[sem][slot] = id;
+        }
+    }
     assert.ok(state.enrollOffers[1] && Object.keys(state.enrollOffers[1]).length > 0, "1º semestre deve ter aulas cadastradas");
     assert.ok(state.enrollOffers[3] && Object.keys(state.enrollOffers[3]).length > 0, "3º semestre deve ter aulas cadastradas");
     assert.ok(state.enrollOffers[5] && Object.keys(state.enrollOffers[5]).length > 0, "5º semestre deve ter aulas cadastradas");
@@ -1035,7 +1004,7 @@ test("Estrutura das 4 semanas de oferta, inibição de cursadas e maximização 
     assert.ok(decision.recommended.length >= 4, "Deve recomendar o máximo de matérias possíveis sem choques");
 
     // d) Disciplinas na semana de Eletivas (semestre 9) são consideradas e avaliadas
-    state.enrollOffers[ELECTIVES_SEM] = { "1-1": "TPRO" };
+    state.enrollOffers[9] = { "1-1": "TPRO" };
     const decisionWithElet = buildOptimalSchedule(null, {}, 9);
     assert.ok(decisionWithElet.effectiveSlotsMap["TPRO"], "TPRO cadastrada na semana de eletivas deve ser mapeada");
 

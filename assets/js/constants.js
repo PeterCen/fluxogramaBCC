@@ -6,7 +6,6 @@
  */
 
 export const PRIO = ["Auto", "Alta", "Média", "Baixa"];
-export const STAT = ["Crítico", "Moderado", "Recuperável", "Bem viável"];
 export const FASE = ["Consumindo", "Revisando", "Finalizada"];
 export const TAGC = {
     "Auto": "b",
